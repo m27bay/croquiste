@@ -1,0 +1,83 @@
+"""croquiste : serveur MCP (stdio) avec un seul outil, `render`, qui dessine une maquette HTML."""
+
+import inspect
+from pathlib import Path
+
+from mcp.server.fastmcp import FastMCP
+
+from .primitives import COULEURS, Dessin
+
+# Seules ces méthodes sont appelables par le modèle ; jamais de code Python reçu.
+AUTORISEES = ("frame", "box", "txt", "hline", "fleche", "button", "badge", "table", "overlay")
+
+
+def _signature(fn):
+    return f"{fn}{inspect.signature(getattr(Dessin, fn))}".replace("(self, ", "(")
+
+
+def render(calls: list[dict], path: str) -> str:
+    """Dessine les appels dans une page HTML écrite à `path` (relatif au dossier courant)."""
+    cwd = Path.cwd().resolve()
+    if cwd == Path.home().resolve() or cwd.parent == cwd:
+        raise ValueError(
+            f"le serveur tourne dans {cwd} (dossier personnel ou racine du disque), pas dans un "
+            'projet : ajoutez "cwd": "<racine du projet>" à la config MCP de croquiste dans ce client'
+        )
+    cible = (cwd / path).resolve()
+    if not cible.is_relative_to(cwd):
+        raise ValueError(f"{path!r} sort du dossier courant {cwd}")
+    if cible.suffix.lower() != ".html":
+        raise ValueError(f"{path!r} : l'extension doit être .html")
+    if not isinstance(calls, list):
+        raise ValueError("calls doit être une liste")
+
+    d = Dessin()
+    for i, c in enumerate(calls):
+        fn = c.get("fn") if isinstance(c, dict) else None
+        if fn not in AUTORISEES:
+            raise ValueError(f"appel {i} : fonction {fn!r} refusée ; autorisées : {', '.join(AUTORISEES)}")
+        args, kwargs = c.get("args", []), c.get("kwargs", {})
+        if not isinstance(args, list) or not isinstance(kwargs, dict):
+            raise ValueError(f"appel {i} ({fn}) : args doit être une liste et kwargs un objet")
+        try:
+            getattr(d, fn)(*args, **kwargs)
+        except (TypeError, ValueError) as e:
+            raise ValueError(f"appel {i} ({fn}) : {e} ; signature : {_signature(fn)}") from None
+
+    cible.parent.mkdir(parents=True, exist_ok=True)
+    d.save(cible, calls)
+    return f"Écrit : {cible}\nOuvrir : {cible.as_uri()}\n{len(d.els) + len(d.traits)} éléments"
+
+
+DESCRIPTION = f"""Dessine une maquette d'écrans et l'écrit dans une page HTML autonome.
+
+La page se recharge seule toutes les 2 s dans le navigateur : relancer render sur le même
+chemin suffit pour que l'utilisateur voie la modification. Chaque appel réécrit toute la page.
+
+calls : liste d'appels {{"fn": nom, "args": [...], "kwargs": {{...}}}}, exécutés dans l'ordre
+(les suivants s'affichent au-dessus). path : fichier .html relatif à la racine du projet.
+
+Fonctions (coordonnées absolues en pixels ; y = 0 en haut des cadres) :
+{chr(10).join("- " + _signature(fn) + " : " + inspect.getdoc(getattr(Dessin, fn)).replace(chr(10), " ") for fn in AUTORISEES)}
+
+Couleurs : {", ".join(COULEURS)} (par leur nom), ou un code #rrggbb, ou white / transparent.
+Convention : un cadre par écran, côte à côte à x = 0, 1400, 2800… ; contenu d'un cadre entre
+x et x + 1280, y entre 0 et 800.
+
+Modifier une page existante : lire le bloc <script type="application/json" id="croquis"> du
+fichier, qui contient la liste calls qui l'a produite, la modifier, relancer render.
+
+Exemple :
+[{{"fn": "frame", "args": [0, "Connexion"]}},
+ {{"fn": "txt", "args": [500, 260, "Se connecter"], "kwargs": {{"size": 24}}}},
+ {{"fn": "box", "args": [500, 320, 280, 36]}},
+ {{"fn": "txt", "args": [510, 330, "E-mail"], "kwargs": {{"color": "MUTED"}}}},
+ {{"fn": "button", "args": [500, 380, "Continuer"], "kwargs": {{"primary": true}}}}]
+"""
+
+mcp = FastMCP("croquiste")
+mcp.tool(name="render", description=DESCRIPTION)(render)
+
+
+def main():
+    mcp.run()  # stdio

@@ -172,6 +172,8 @@ SDK : paquet officiel `mcp` (`from mcp.server.fastmcp import FastMCP`), Python >
 - `uvx` (uv) doit être installé sur chaque machine.
 - Format de config MCP des clients autres que Claude Code non vérifié, ni le dossier dans
   lequel chacun lance le serveur (le README donne `"cwd"` pour chaque client).
-- Rechargement toutes les 2 s : à vérifier dans Chrome, Firefox et Edge en `file://`
-  (`sessionStorage` et rechargement), et le clignotement.
-- Comportement de FastMCP quand un outil lève une exception : à vérifier.
+- Rechargement toutes les 2 s : vérifié dans Chrome en `file://` (rechargement, défilement
+  gardé, modification visible) ; Firefox et Edge non vérifiés. Le panneau navigateur de
+  Claude Desktop sert une copie figée : la page ne s'y recharge pas.
+- FastMCP : une exception dans l'outil donne `isError: true` et le message
+  `Error executing tool render: …` (vérifié, client stdio réel).

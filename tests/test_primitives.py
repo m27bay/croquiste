@@ -1,0 +1,97 @@
+import json
+import re
+import unittest
+from html.parser import HTMLParser
+
+from croquiste.primitives import BLUE, Dessin
+
+
+def source(page):
+    """Liste d'appels relue depuis le bloc #croquis."""
+    m = re.search(r'<script type="application/json" id="croquis">\n(.*?)\n</script>', page, re.S)
+    return json.loads(m.group(1))
+
+
+class Balises(HTMLParser):
+    def __init__(self, page):
+        super().__init__()
+        self.scripts = 0
+        self.feed(page)
+
+    def handle_starttag(self, tag, attrs):
+        self.scripts += tag == "script"
+
+
+class TestPrimitives(unittest.TestCase):
+    def setUp(self):
+        self.d = Dessin()
+
+    def test_chaque_methode_produit_son_element(self):
+        d = self.d
+        d.frame(0, "Accueil", note="note")
+        d.box(10, 10, 100, 50, fill="BLUE_BG", stroke="BLUE")
+        d.txt(10, 70, "ligne 1\nligne 2", mono=True)
+        d.hline(10, 120, 200)
+        d.fleche([[0, 0], [50, 0], [50, 50]], dashed=True)
+        d.button(10, 140, "OK", primary=True)
+        d.badge(80, 140, "Actif", "OK", "#ebfbee")
+        d.table(10, 200, 400, [["A", 100], ["B", 300]], [["1", "2"], ["3", "4"]], hl=1, mono=[0])
+        d.overlay(0)
+        page = d.page([])
+        for attendu in ("Accueil", "note", "ligne 1\nligne 2", "bouton primaire", "Actif",
+                        "<table", "class=hl", "<polyline", "stroke-dasharray", "rgba(15,23,42,.45)",
+                        f"border:1px solid {BLUE}"):
+            self.assertIn(attendu, page)
+        self.assertEqual(len(d.els), 8)
+        self.assertEqual(len(d.traits), 1)
+
+    def test_texte_echappe(self):
+        piege = "<script>alert(1)</script>"
+        self.d.txt(0, 0, piege)
+        self.d.table(0, 50, 100, [[piege, 100]], [[piege]])
+        self.d.button(0, 200, piege)
+        page = self.d.page([])
+        self.assertNotIn(piege, page)
+        self.assertEqual(Balises(page).scripts, 2)  # seulement #croquis et le rechargement
+
+    def test_source_embarquee_relue_identique(self):
+        calls = [{"fn": "txt", "args": [0, 0, "</script><!-- é <b>"]}]
+        page = self.d.page(calls)
+        self.assertEqual(source(page), calls)
+        self.assertEqual(Balises(page).scripts, 2)
+
+    def test_couleur_ou_nombre_invalide_refuse(self):
+        for appel in (
+            lambda: self.d.box(0, 0, 10, 10, fill='red;"><script>'),
+            lambda: self.d.txt(0, 0, "a", color="url(x)"),
+            lambda: self.d.box("0;", 0, 10, 10),
+            lambda: self.d.box(0, 0, float("nan"), 10),
+            lambda: self.d.box(0, 0, True, 10),
+        ):
+            with self.assertRaises(ValueError):
+                appel()
+        self.assertEqual(self.d.els, [])
+
+    def test_table_incoherente_refusee(self):
+        with self.assertRaisesRegex(ValueError, "ligne 0"):
+            self.d.table(0, 0, 100, [["A", 50], ["B", 50]], [["seul"]])
+        with self.assertRaisesRegex(ValueError, "colors"):
+            self.d.table(0, 0, 100, [["A", 50]], [], colors=["INK", "INK"])
+
+    def test_overlay_sans_cadre_refuse(self):
+        with self.assertRaisesRegex(ValueError, "aucun cadre"):
+            self.d.overlay(1400)
+
+    def test_fleche_invalide_refusee(self):
+        for pts in ([[0, 0]], [[0, 0], [0, 0]], [[0, 0], [1]], "0,0 1,1"):
+            with self.assertRaises(ValueError):
+                self.d.fleche(pts)
+
+    def test_cadre_taille_reglable(self):
+        self.d.frame(0, "Mobile", w=375, h=812)
+        self.d.overlay(0)
+        self.assertIn("width:375px;height:812px", self.d.els[-1])
+
+
+if __name__ == "__main__":
+    unittest.main()
