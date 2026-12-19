@@ -32,6 +32,10 @@ Puis déclarer le serveur dans le projet. Pour Claude Code, fichier `.mcp.json` 
 Les autres clients (Codex CLI, Cursor, VS Code, Gemini CLI) ont un format proche : même
 commande, mêmes arguments, dans leur propre fichier de configuration MCP.
 
+`uvx` télécharge et met en cache la version du tag (`@v0.1.0`) ; pour changer de version,
+changez le tag. Les versions sont listées dans les
+[tags](https://github.com/m27bay/croquiste/tags).
+
 ### Dossier de travail
 
 croquiste écrit dans le dossier depuis lequel le client le lance, et refuse d'écrire hors de
@@ -46,7 +50,8 @@ Demandez simplement à l'agent :
 
 > Dessine un écran de connexion dans `maquettes/connexion.html`.
 
-Puis ouvrez le fichier (l'outil renvoie son URL `file:///…`). Pour modifier :
+Puis ouvrez le fichier dans votre navigateur (l'outil renvoie son URL `file:///…`) et
+laissez l'onglet ouvert. Pour modifier :
 
 > Ajoute un lien « Mot de passe oublié » sous le bouton.
 
@@ -70,11 +75,26 @@ relit, la modifie et relance `render`, même dans une autre session.
 Couleurs : `INK`, `MUTED`, `LINE`, `BLUE`, `BLUE_BG`, `NAVY`, `OK`, `WARN`, `WARN_BG`, `ERR`,
 `ERR_BG`, `OFF`, `OFF_BG`, ou un code `#rrggbb`.
 
-## Développement
+Les primitives sont décrites à l'agent dans la description de l'outil : inutile de les
+connaître pour s'en servir.
+
+## Limites
+
+- Maquettes nettes (traits droits), pas de style « dessiné à la main ».
+- La page se recharge toutes les 2 s, même sans changement : un léger clignotement est
+  possible.
+- Certains aperçus intégrés (par exemple le panneau navigateur de Claude Desktop) affichent
+  une copie figée du fichier : ouvrez la page dans un vrai navigateur pour le rechargement.
+
+## Contribuer
+
+Voir [CONTRIBUTING.md](CONTRIBUTING.md). En bref :
 
 ```powershell
 uv sync
 uv run python -m unittest discover -s tests
 ```
 
-Licence MIT.
+## Licence
+
+[MIT](LICENSE).
