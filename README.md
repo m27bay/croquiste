@@ -1,0 +1,100 @@
+# croquiste
+
+Serveur MCP qui permet à un agent (Claude Code, Codex CLI, Cursor, VS Code Copilot, Gemini CLI…)
+de dessiner des maquettes d'écrans dans n'importe quel projet.
+
+L'agent appelle un seul outil, `render`, avec une liste de primitives (`frame`, `box`, `txt`,
+`button`, `table`…). croquiste écrit une page `.html` autonome dans le projet. Ouvrez-la dans
+le navigateur et laissez l'onglet ouvert : elle se recharge toute seule toutes les 2 s, donc
+chaque modification de l'agent apparaît sans rouvrir le fichier.
+
+## Installation
+
+Il faut [uv](https://docs.astral.sh/uv/) sur la machine :
+
+```powershell
+winget install astral-sh.uv
+```
+
+Puis déclarer le serveur dans le projet. Pour Claude Code, fichier `.mcp.json` à la racine :
+
+```json
+{
+  "mcpServers": {
+    "croquiste": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/m27bay/croquiste.git@v0.1.0", "croquiste"]
+    }
+  }
+}
+```
+
+Les autres clients (Codex CLI, Cursor, VS Code, Gemini CLI) ont un format proche : même
+commande, mêmes arguments, dans leur propre fichier de configuration MCP.
+
+`uvx` télécharge et met en cache la version du tag (`@v0.1.0`) ; pour changer de version,
+changez le tag. Les versions sont listées dans les
+[tags](https://github.com/m27bay/croquiste/tags).
+
+### Dossier de travail
+
+croquiste écrit dans le dossier depuis lequel le client le lance, et refuse d'écrire hors de
+ce dossier. Claude Code le lance à la racine du projet. Si un client le lance depuis le dossier
+personnel ou la racine du disque, `render` refuse avec un message : réglez alors le dossier de
+travail du serveur dans la configuration de ce client (souvent une clé `cwd`) sur la racine du
+projet.
+
+## Utilisation
+
+Demandez simplement à l'agent :
+
+> Dessine un écran de connexion dans `maquettes/connexion.html`.
+
+Puis ouvrez le fichier dans votre navigateur (l'outil renvoie son URL `file:///…`) et
+laissez l'onglet ouvert. Pour modifier :
+
+> Ajoute un lien « Mot de passe oublié » sous le bouton.
+
+La page garde la liste d'appels qui l'a produite (bloc `<script id="croquis">`) : l'agent la
+relit, la modifie et relance `render`, même dans une autre session.
+
+## Primitives
+
+| Fonction | Rôle |
+|---|---|
+| `frame(x, name, note=None, w=1280, h=800)` | Cadre d'écran à l'abscisse `x`, titre et note au-dessus. Cadres côte à côte : `x = 0, 1400, 2800…` |
+| `box(x, y, w, h, fill="transparent", stroke=LINE, rnd=True)` | Rectangle |
+| `txt(x, y, s, size=13, color=INK, mono=False)` | Texte, `\n` = plusieurs lignes |
+| `hline(x, y, w)` | Ligne horizontale |
+| `fleche(pts, color=INK, dashed=False)` | Flèche brisée `[[x, y], …]` |
+| `button(x, y, label, primary=False)` | Bouton |
+| `badge(x, y, label, color, bg)` | Pastille colorée |
+| `table(x, y, w, cols, rows, hl=None, mono=(), colors=None)` | Tableau |
+| `overlay(x)` | Voile sombre sur le cadre `x` (fond de fenêtre modale) |
+
+Couleurs : `INK`, `MUTED`, `LINE`, `BLUE`, `BLUE_BG`, `NAVY`, `OK`, `WARN`, `WARN_BG`, `ERR`,
+`ERR_BG`, `OFF`, `OFF_BG`, ou un code `#rrggbb`.
+
+Les primitives sont décrites à l'agent dans la description de l'outil : inutile de les
+connaître pour s'en servir.
+
+## Limites
+
+- Maquettes nettes (traits droits), pas de style « dessiné à la main ».
+- La page se recharge toutes les 2 s, même sans changement : un léger clignotement est
+  possible.
+- Certains aperçus intégrés (par exemple le panneau navigateur de Claude Desktop) affichent
+  une copie figée du fichier : ouvrez la page dans un vrai navigateur pour le rechargement.
+
+## Contribuer
+
+Voir [CONTRIBUTING.md](CONTRIBUTING.md). En bref :
+
+```powershell
+uv sync
+uv run python -m unittest discover -s tests
+```
+
+## Licence
+
+[MIT](LICENSE).
