@@ -11,7 +11,7 @@ from .primitives import COULEURS, Dessin
 DOSSIER = Path("croquiste", "maquettes")  # seul emplacement où render écrit
 
 # Seules ces méthodes sont appelables par le modèle ; jamais de code Python reçu.
-AUTORISEES = ("frame", "box", "txt", "hline", "fleche", "button", "badge", "table", "overlay")
+AUTORISEES = ("frame", "box", "txt", "hline", "fleche", "button", "badge", "table", "overlay", "image")
 
 
 def _signature(fn):
@@ -82,6 +82,11 @@ x et x + 1280, y entre 0 et 800.
 
 Modifier une page existante : lire le bloc <script type="application/json" id="croquis"> du
 fichier, qui contient la liste calls qui l'a produite, la modifier, relancer render avec le même nom.
+
+À partir d'une capture d'écran (image fournie, ou capture de l'application lancée) : placer
+l'image dans croquiste/captures/<nom>.png, la regarder, dessiner un wireframe fidèle avec les
+primitives dans un cadre à x = 0, et joindre la capture dans un second cadre « Capture » à
+x = 1400 avec image(1400, 0, "croquiste/captures/<nom>.png", 1280, 800).
 
 Exemple :
 [{{"fn": "frame", "args": [0, "Connexion"]}},

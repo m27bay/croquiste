@@ -138,6 +138,8 @@ class TestProtocole(Base, unittest.IsolatedAsyncioTestCase):
             for texte in (outils[0].description, croquiste.mcp.instructions):
                 self.assertIn("au lieu d'écrire soi-même du HTML", texte)
                 self.assertIn("croquiste/maquettes/<nom>.html", texte)
+            self.assertIn("image(x, y, src, w, h, opacity=1)", outils[0].description)
+            self.assertIn("croquiste/captures/<nom>.png", outils[0].description)
             ok = await client.call_tool("render", {"calls": ECRAN, "nom": "a"})
             self.assertFalse(ok.isError)
             self.assertIn("Écrit", ok.content[0].text)

@@ -4,6 +4,7 @@ Coordonnées en pixels sur une seule page. `save` écrit une page HTML autonome 
 seule toutes les 2 s, et qui garde dans un bloc `#croquis` la liste d'appels qui l'a produite.
 """
 
+import base64
 import html
 import json
 import math
@@ -34,6 +35,11 @@ COULEURS = {
 
 # Les couleurs finissent dans des attributs style : seules ces formes passent.
 _COULEUR = re.compile(r"#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,20}")
+
+# Formats acceptés par image, et taille maximale d'une capture intégrée.
+IMAGES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+          ".webp": "image/webp", ".gif": "image/gif"}
+IMAGE_MAX = 10 * 1024 * 1024
 
 SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 MONO = "ui-monospace, 'Cascadia Mono', Consolas, monospace"
@@ -180,6 +186,31 @@ class Dessin:
         )
         self._etend(x, y, w, 36 * (len(rows) + 1))
 
+    def image(self, x, y, src, w, h, opacity=1):
+        """Capture d'écran `src` (fichier du projet, png/jpg/webp/gif) dans la boîte w × h, proportions gardées."""
+        if not isinstance(src, str) or not src:
+            raise ValueError("src doit être le chemin d'une image du projet")
+        cwd = Path.cwd().resolve()
+        fichier = (cwd / src).resolve()
+        if not fichier.is_relative_to(cwd):
+            raise ValueError(f"{src!r} sort du dossier du projet {cwd}")
+        mime = IMAGES.get(fichier.suffix.lower())
+        if mime is None:
+            raise ValueError(f"{src!r} : format refusé (attendu : {', '.join(IMAGES)})")
+        if not fichier.is_file():
+            raise ValueError(f"{src!r} : fichier introuvable")
+        if fichier.stat().st_size > IMAGE_MAX:
+            raise ValueError(f"{src!r} : plus de {IMAGE_MAX // 1024 // 1024} Mo")
+        _n(opacity, "opacity")
+        if not 0 <= opacity <= 1:
+            raise ValueError(f"opacity doit être entre 0 et 1, reçu {opacity!r}")
+        donnees = base64.b64encode(fichier.read_bytes()).decode("ascii")
+        self.els.append(
+            f'<img class="capture" alt="" src="data:{mime};base64,{donnees}" style="left:{_n(x, "x")}px;'
+            f'top:{_n(y, "y")}px;width:{_n(w, "w")}px;height:{_n(h, "h")}px;opacity:{_n(opacity, "opacity")}">'
+        )
+        self._etend(x, y, w, h)
+
     def overlay(self, x):
         """Voile sombre sur le cadre d'abscisse `x` (fond de fenêtre modale)."""
         if x not in self.cadres:
@@ -233,6 +264,7 @@ th {{ text-align: left; background: #f8f9fa; color: {muted}; font-weight: 600; }
 th, td {{ padding: 8px 10px; border-bottom: 1px solid {line}; overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; }}
 tr.hl td {{ background: {blue_bg}; }}
+.capture {{ object-fit: contain; }}
 #traits {{ position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }}
 </style>
 </head>
