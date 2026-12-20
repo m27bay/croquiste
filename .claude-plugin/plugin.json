@@ -1,6 +1,6 @@
 {
   "name": "croquiste",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Maquettes d'écrans dessinées par l'outil render de croquiste, dans croquiste/maquettes/ ; un hook refuse les maquettes écrites à la main.",
   "author": { "name": "m27bay" },
   "repository": "https://github.com/m27bay/croquiste",
