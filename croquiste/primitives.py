@@ -69,7 +69,7 @@ class Dessin:
     def __init__(self):
         self.els = []  # fragments HTML, dans l'ordre d'empilement
         self.traits = []  # fragments SVG des flèches
-        self.cadres = {}  # abscisse -> (largeur, hauteur)
+        self.cadres = {}  # (x, y) -> (largeur, hauteur)
         self.titres = []  # titres des cadres, cibles possibles des liens
         self.cibles = []  # cibles des liens, vérifiées par page()
         self.w = 0  # étendue de la page, pour les barres de défilement
@@ -85,17 +85,17 @@ class Dessin:
             f'<div{cls}{attrs} style="left:{_n(x, "x")}px;top:{_n(y, "y")}px;{style}">{contenu}</div>'
         )
 
-    def frame(self, x, name, note=None, w=1280, h=800):
-        """Cadre d'écran à l'abscisse `x` (y = 0). Titre `name` et `note` au-dessus."""
-        _n(w, "w"), _n(h, "h")
+    def frame(self, x, name, note=None, w=1280, h=800, y=0):
+        """Cadre d'écran au point (x, y). Titre `name` et `note` au-dessus."""
+        _n(w, "w"), _n(h, "h"), _n(y, "y")
         entete = f"<b>{_t(name)}</b>" + (f"<span>{_t(note)}</span>" if note else "")
         self._div(
-            x, 0, f"width:{_n(w, 'w')}px;height:{_n(h, 'h')}px",
+            x, y, f"width:{_n(w, 'w')}px;height:{_n(h, 'h')}px",
             f'<div class="entete">{entete}</div>', "cadre", f' data-titre="{_t(name)}"',
         )
-        self.cadres[x] = (w, h)
+        self.cadres[x, y] = (w, h)
         self.titres.append(str(name))
-        self._etend(x, 0, w, h)
+        self._etend(x, y, w, h)
 
     def box(self, x, y, w, h, fill="transparent", stroke=LINE, rnd=True):
         """Rectangle."""
@@ -214,12 +214,12 @@ class Dessin:
         )
         self._etend(x, y, w, h)
 
-    def overlay(self, x):
-        """Voile sombre sur le cadre d'abscisse `x` (fond de fenêtre modale)."""
-        if x not in self.cadres:
-            raise ValueError(f"aucun cadre à x={x!r} ; cadres : {sorted(self.cadres)}")
-        w, h = self.cadres[x]
-        self._div(x, 0, f"width:{w}px;height:{h}px;background:rgba(15,23,42,.45)")
+    def overlay(self, x, y=0):
+        """Voile sombre sur le cadre placé en (x, y) (fond de fenêtre modale)."""
+        if (x, y) not in self.cadres:
+            raise ValueError(f"aucun cadre en (x={x!r}, y={y!r}) ; cadres (x, y) : {sorted(self.cadres)}")
+        w, h = self.cadres[x, y]
+        self._div(x, y, f"width:{w}px;height:{h}px;background:rgba(15,23,42,.45)")
 
     def lien(self, x, y, w, h, cible):
         """Zone cliquable (à poser après le bouton ou l'élément visé) qui ouvre le cadre titré `cible`."""
@@ -265,7 +265,7 @@ _GABARIT = """<!DOCTYPE html>
 <meta charset="utf-8">
 <title>croquiste</title>
 <style>
-body {{ margin: 0; padding: 120px 60px 60px; background: #f1f3f5; font-family: {sans}; color: {ink}; }}
+body {{ margin: 0; padding: 120px 60px 60px 280px; background: #f1f3f5; font-family: {sans}; color: {ink}; }}
 #page {{ position: relative; width: {w}px; height: {h}px; }}
 #page > * {{ position: absolute; box-sizing: border-box; }}
 .cadre {{ background: #fff; border: 1px solid {line}; box-shadow: 0 1px 4px rgba(0,0,0,.08); }}
@@ -286,14 +286,27 @@ tr.hl td {{ background: {blue_bg}; }}
 #traits {{ position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }}
 .lien {{ cursor: pointer; border-radius: 6px; }}
 .lien:hover, .lien:focus-visible {{ background: rgba(25,113,194,.15); outline: 2px solid {blue}; }}
-#proto {{ position: fixed; top: 16px; left: 16px; z-index: 1; padding: 8px 14px; border: 1px solid {line};
-  border-radius: 6px; background: #fff; font: 13px {sans}; cursor: pointer; }}
+#outils {{ position: fixed; top: 16px; left: 16px; z-index: 1; display: flex; gap: 8px; }}
+.outil {{ padding: 8px 14px; border: 1px solid {line}; border-radius: 6px; background: #fff;
+  font: 13px {sans}; cursor: pointer; }}
+#ecrans {{ position: fixed; top: 60px; left: 16px; z-index: 1; width: 220px; max-height: calc(100vh - 76px);
+  overflow: auto; box-sizing: border-box; padding: 6px; border: 1px solid {line}; border-radius: 6px;
+  background: #fff; font-size: 13px; }}
+#ecrans b {{ display: block; padding: 4px 8px 6px; color: {muted}; font-size: 12px; font-weight: 600; }}
+#ecrans button {{ display: block; width: 100%; padding: 6px 8px; border: 0; border-radius: 4px;
+  background: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+#ecrans button:hover, #ecrans button:focus-visible {{ background: {blue_bg}; }}
+body.espace {{ cursor: grab; }}
+body.glisse, body.glisse * {{ cursor: grabbing !important; user-select: none; }}
 body.proto {{ overflow: hidden; background: #343a40; }}
+body.proto #ecrans {{ display: none; }}
 body.proto #page {{ position: fixed; left: 0; top: 0; margin: 0; transform-origin: 0 0; }}
 </style>
 </head>
 <body>
-<button id="proto" type="button">▶ Prototype</button>
+<div id="outils"><button id="proto" class="outil" type="button">▶ Prototype</button><button id="tout" class="outil" type="button">Tout voir</button></div>
+<nav id="ecrans" aria-label="Écrans"><b>Écrans</b></nav>
 <div id="page">
 {els}
 <svg id="traits" width="{w}" height="{h}">{traits}</svg>
@@ -305,6 +318,8 @@ body.proto #page {{ position: fixed; left: 0; top: 0; margin: 0; transform-origi
 // Recharge toutes les 2 s pour suivre les modifications de l'agent, en gardant défilement et zoom.
 const cle = "croquiste:" + location.pathname;
 const page = document.getElementById("page");
+const PX = 280, PY = 120, W = {w}, H = {h};  // padding gauche et haut du body, taille de la page
+const borne = v => Math.min(4, Math.max(0.1, v));
 const pos = JSON.parse(sessionStorage.getItem(cle) || "null");
 let z = (pos && pos[2]) || 1;
 page.style.zoom = z;
@@ -314,13 +329,59 @@ if (pos) scrollTo(pos[0], pos[1]);
 addEventListener("wheel", e => {{
   if (!(e.ctrlKey || e.metaKey) || actuel !== null) return;
   e.preventDefault();
-  const z2 = Math.min(4, Math.max(0.1, z * Math.exp(-e.deltaY * 0.002)));
+  const z2 = borne(z * Math.exp(-e.deltaY * 0.002));
   const r = page.getBoundingClientRect();
   const u = (e.clientX - r.left) / z, v = (e.clientY - r.top) / z;
   z = z2;
   page.style.zoom = z;
-  scrollTo(60 + u * z - e.clientX, 120 + v * z - e.clientY);  // 60, 120 : padding du body
+  scrollTo(PX + u * z - e.clientX, PY + v * z - e.clientY);
 }}, {{ passive: false }});
+
+// Déplacer la vue : espace + glisser, ou clic molette + glisser.
+let espace = false, glisse = null;
+addEventListener("keydown", e => {{
+  if (e.code !== "Space") return;
+  e.preventDefault();  // sinon la barre d'espace fait défiler la page
+  espace = true;
+  document.body.classList.add("espace");
+}});
+addEventListener("keyup", e => {{
+  if (e.code === "Space") {{ espace = false; document.body.classList.remove("espace"); }}
+}});
+addEventListener("mousedown", e => {{ if (e.button === 1) e.preventDefault(); }});  // pas d'autodéfilement
+addEventListener("pointerdown", e => {{
+  if (actuel !== null || !(e.button === 1 || (e.button === 0 && espace))) return;
+  e.preventDefault();
+  glisse = [e.clientX, e.clientY];
+  document.body.classList.add("glisse");
+}});
+addEventListener("pointermove", e => {{
+  if (!glisse) return;
+  scrollBy(glisse[0] - e.clientX, glisse[1] - e.clientY);
+  glisse = [e.clientX, e.clientY];
+}});
+for (const t of ["pointerup", "pointercancel"]) addEventListener(t, () => {{
+  glisse = null;
+  document.body.classList.remove("glisse");
+}});
+
+// Position et taille d'un cadre, lues dans son style : indépendantes du zoom.
+const boite = f => ({{ x: parseFloat(f.style.left), y: parseFloat(f.style.top),
+  w: parseFloat(f.style.width), h: parseFloat(f.style.height) }});
+function zoome(z2, sx, sy) {{
+  z = z2;
+  page.style.zoom = z;
+  scrollTo(sx, sy);
+}}
+function toutVoir() {{
+  zoome(borne(Math.min((innerWidth - PX - 40) / W, (innerHeight - PY - 40) / H)), 0, 0);
+}}
+// Ajuste un cadre à la place laissée à droite du panneau des écrans, centré.
+function vise(f) {{
+  const b = boite(f), g = 252, cx = g + (innerWidth - g) / 2, cy = (innerHeight + 40) / 2;
+  const z2 = borne(Math.min((innerWidth - g - 60) / b.w, (innerHeight - 160) / b.h));
+  zoome(z2, PX + (b.x + b.w / 2) * z2 - cx, PY + (b.y + b.h / 2) * z2 - cy);
+}}
 
 // Mode prototype : un seul cadre à l'écran, ajusté à la fenêtre ; un clic sur un lien montre sa cible.
 const bouton = document.getElementById("proto");
@@ -329,13 +390,13 @@ let actuel = null;
 function montre(titre) {{
   const f = cadres.find(c => c.dataset.titre === titre);
   if (!f) return quitte();
-  const x = f.offsetLeft, w = f.offsetWidth, h = f.offsetHeight;
+  const {{ x, y, w, h }} = boite(f);
   const s = Math.min((innerWidth - 40) / w, (innerHeight - 40) / h);
   const ox = (innerWidth - w * s) / 2, oy = (innerHeight - h * s) / 2;
   document.body.classList.add("proto");
   page.style.zoom = 1;
-  page.style.transform = `translate(${{ox}}px,${{oy}}px) scale(${{s}}) translate(${{-x}}px,0)`;
-  page.style.clipPath = `inset(0 ${{page.offsetWidth - x - w}}px ${{page.offsetHeight - h}}px ${{x}}px)`;
+  page.style.transform = `translate(${{ox}}px,${{oy}}px) scale(${{s}}) translate(${{-x}}px,${{-y}}px)`;
+  page.style.clipPath = `inset(${{y}}px ${{W - x - w}}px ${{H - y - h}}px ${{x}}px)`;
   bouton.textContent = "Vue d'ensemble";
   actuel = titre;
   sessionStorage.setItem(cle + ":proto", titre);
@@ -350,19 +411,35 @@ function quitte() {{
 }}
 page.addEventListener("click", e => {{
   const l = e.target.closest(".lien");
-  if (l) {{ e.preventDefault(); montre(l.dataset.cible); }}
+  if (l && !espace) {{ e.preventDefault(); montre(l.dataset.cible); }}
 }});
 bouton.addEventListener("click", () => {{
   if (actuel !== null) return quitte();
-  const premier = cadres.reduce((a, c) => (!a || c.offsetLeft < a.offsetLeft ? c : a), null);
-  if (premier) montre(premier.dataset.titre);
+  // Premier écran : le plus haut, puis le plus à gauche.
+  const premier = cadres.map(c => [boite(c), c]).sort(([a], [b]) => a.y - b.y || a.x - b.x)[0];
+  if (premier) montre(premier[1].dataset.titre);
 }});
+document.getElementById("tout").addEventListener("click", () => {{
+  if (actuel !== null) quitte();
+  toutVoir();
+}});
+
+// Panneau des écrans : un clic ajuste la vue sur l'écran (ou l'affiche en mode prototype).
+const ecrans = document.getElementById("ecrans");
+for (const c of cadres) {{
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = b.title = c.dataset.titre;
+  b.addEventListener("click", () => (actuel !== null ? montre(c.dataset.titre) : vise(c)));
+  ecrans.append(b);
+}}
 addEventListener("keydown", e => {{ if (e.key === "Escape" && actuel !== null) quitte(); }});
 addEventListener("resize", () => {{ if (actuel !== null) montre(actuel); }});
 const enCours = sessionStorage.getItem(cle + ":proto");
 if (enCours !== null) montre(enCours);
 
 setInterval(() => {{
+  if (glisse) return;  // ne pas couper un déplacement en cours
   sessionStorage.setItem(cle, JSON.stringify([scrollX, scrollY, z]));
   location.reload();
 }}, 2000);

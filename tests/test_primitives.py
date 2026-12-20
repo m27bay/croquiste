@@ -101,6 +101,14 @@ class TestPrimitives(unittest.TestCase):
         self.d.overlay(0)
         self.assertIn("width:375px;height:812px", self.d.els[-1])
 
+    def test_cadre_place_en_2d(self):
+        self.d.frame(1400, "Fiche", y=1000)
+        self.d.overlay(1400, 1000)
+        self.assertIn("left:1400px;top:1000px;width:1280px;height:800px", self.d.els[-1])
+        self.assertEqual((self.d.w, self.d.h), (2680, 1800))
+        with self.assertRaisesRegex(ValueError, "aucun cadre"):
+            self.d.overlay(1400)  # y = 0 par défaut : pas de cadre là
+
     def test_lien_vers_cadre_declare_apres(self):
         self.d.frame(0, "Connexion")
         self.d.lien(500, 400, 120, 36, 'Accueil "<>')
