@@ -49,7 +49,13 @@ def render(calls: list[dict], path: str) -> str:
     return f"Écrit : {cible}\nOuvrir : {cible.as_uri()}\n{len(d.els) + len(d.traits)} éléments"
 
 
+QUAND = (
+    "À utiliser pour toute maquette, wireframe, croquis ou prototype d'écran demandé par "
+    "l'utilisateur, au lieu d'écrire soi-même du HTML, du SVG ou un autre fichier de dessin."
+)
+
 DESCRIPTION = f"""Dessine une maquette d'écrans et l'écrit dans une page HTML autonome.
+{QUAND}
 
 La page se recharge seule toutes les 2 s dans le navigateur : relancer render sur le même
 chemin suffit pour que l'utilisateur voie la modification. Chaque appel réécrit toute la page.
@@ -75,7 +81,7 @@ Exemple :
  {{"fn": "button", "args": [500, 380, "Continuer"], "kwargs": {{"primary": true}}}}]
 """
 
-mcp = FastMCP("croquiste")
+mcp = FastMCP("croquiste", instructions=f"Outil render : {QUAND}")
 mcp.tool(name="render", description=DESCRIPTION)(render)
 
 

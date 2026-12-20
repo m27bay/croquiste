@@ -135,6 +135,8 @@ class TestProtocole(Base, unittest.IsolatedAsyncioTestCase):
         async with create_connected_server_and_client_session(croquiste.mcp) as client:
             outils = (await client.list_tools()).tools
             self.assertEqual([o.name for o in outils], ["render"])
+            self.assertIn("au lieu d'écrire soi-même du HTML", outils[0].description)
+            self.assertIn("au lieu d'écrire soi-même du HTML", croquiste.mcp.instructions)
             ok = await client.call_tool("render", {"calls": ECRAN, "path": "a.html"})
             self.assertFalse(ok.isError)
             self.assertIn("Écrit", ok.content[0].text)
