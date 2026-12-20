@@ -82,27 +82,6 @@ laissez l'onglet ouvert. Pour modifier :
 La page garde la liste d'appels qui l'a produite (bloc `<script id="croquis">`) : l'agent la
 relit, la modifie et relance `render`, même dans une autre session.
 
-## À partir d'une capture ou de l'application
-
-> Fais la maquette de cette capture : `docs/ecran.png`.
->
-> Lance l'appli et fais la maquette de la page Clients.
-
-L'agent regarde l'écran, dessine un wireframe fidèle dans un cadre, et joint la capture
-d'origine dans un second cadre (primitive `image`). La capture est rangée dans
-`croquiste/captures/<nom>.png`.
-
-Pour le wireframe seul, sans la capture jointe (page plus légère), demandez-le :
-
-> Fais la maquette de la page Clients, sans la capture.
-
-- Avec le plugin Claude Code, la skill `depuis-ecran` donne la marche à suivre. Une app web est
-  capturée par Chrome ou Edge en mode headless. Un client lourd est capturé par une commande
-  propre au système (Windows, macOS, Linux), et seulement après accord de l'utilisateur pour
-  lancer l'application et capturer l'écran.
-- Avec un autre client, la description de `render` indique la même convention : il suffit de
-  fournir la capture dans `croquiste/captures/`.
-
 ## Primitives
 
 | Fonction | Rôle |
@@ -116,7 +95,6 @@ Pour le wireframe seul, sans la capture jointe (page plus légère), demandez-le
 | `badge(x, y, label, color, bg)` | Pastille colorée |
 | `table(x, y, w, cols, rows, hl=None, mono=(), colors=None)` | Tableau |
 | `overlay(x, y=0)` | Voile sombre sur le cadre placé en (`x`, `y`) (fond de fenêtre modale) |
-| `image(x, y, src, w, h, opacity=1)` | Capture d'écran du projet (png, jpg, webp, gif) intégrée dans la page, proportions gardées |
 | `lien(x, y, w, h, cible)` | Zone cliquable (par-dessus un bouton) qui ouvre le cadre titré `cible` |
 
 Liens entre écrans : le bouton **▶ Prototype** de la page montre un écran à la fois, ajusté à la
@@ -149,9 +127,6 @@ connaître pour s'en servir.
   un autre nom, ou via une commande shell, passe. Un fichier légitime nommé `mockup.html` est
   refusé.
 - Le hook lance `uvx` avant chaque écriture de fichier de Claude (quelques centaines de ms).
-- Capture d'une app web : un écran derrière une connexion donne la page de connexion. Capture
-  d'un client lourd sous Wayland : selon les outils installés, parfois l'écran entier.
-- Une capture intégrée alourdit la page (image en base64, 10 Mo au plus).
 - Maquettes nettes (traits droits), pas de style « dessiné à la main ».
 - La page se recharge toutes les 2 s, même sans changement : un léger clignotement est
   possible.

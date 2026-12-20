@@ -50,8 +50,7 @@ uv run python -m unittest discover -s tests
 ## Plugin Claude Code
 
 Le dépôt est aussi un marketplace : `.claude-plugin/marketplace.json` et `plugin.json` (serveur
-MCP), `hooks/hooks.json` (hook `PreToolUse` qui appelle `croquiste-garde`), `skills/` (marches à
-suivre, dont `depuis-ecran` pour une maquette à partir d'une capture). Pour l'essayer
+MCP), `hooks/hooks.json` (hook `PreToolUse` qui appelle `croquiste-garde`). Pour l'essayer
 depuis votre copie locale :
 
 ```text
