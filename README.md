@@ -45,7 +45,7 @@ Déclarer le serveur dans le projet. Pour Claude Code, fichier `.mcp.json` à la
   "mcpServers": {
     "croquiste": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/m27bay/croquiste.git@v0.5.0", "croquiste"]
+      "args": ["--from", "git+https://github.com/m27bay/croquiste.git@v0.6.0", "croquiste"]
     }
   }
 }
@@ -54,7 +54,7 @@ Déclarer le serveur dans le projet. Pour Claude Code, fichier `.mcp.json` à la
 Les autres clients (Codex CLI, Cursor, VS Code, Gemini CLI) ont un format proche : même
 commande, mêmes arguments, dans leur propre fichier de configuration MCP.
 
-`uvx` télécharge et met en cache la version du tag (`@v0.5.0`) ; pour changer de version,
+`uvx` télécharge et met en cache la version du tag (`@v0.6.0`) ; pour changer de version,
 changez le tag. Les versions sont listées dans les
 [tags](https://github.com/m27bay/croquiste/tags).
 
@@ -82,45 +82,39 @@ laissez l'onglet ouvert. Pour modifier :
 La page garde la liste d'appels qui l'a produite (bloc `<script id="croquis">`) : l'agent la
 relit, la modifie et relance `render`, même dans une autre session.
 
-## À partir d'une capture ou de l'application
-
-> Fais la maquette de cette capture : `docs/ecran.png`.
->
-> Lance l'appli et fais la maquette de la page Clients.
-
-L'agent regarde l'écran, dessine un wireframe fidèle dans un cadre, et joint la capture
-d'origine dans un second cadre (primitive `image`). La capture est rangée dans
-`croquiste/captures/<nom>.png`.
-
-- Avec le plugin Claude Code, la skill `depuis-ecran` donne la marche à suivre. Une app web est
-  capturée par Chrome ou Edge en mode headless. Un client lourd est capturé par une commande
-  propre au système (Windows, macOS, Linux), et seulement après accord de l'utilisateur pour
-  lancer l'application et capturer l'écran.
-- Avec un autre client, la description de `render` indique la même convention : il suffit de
-  fournir la capture dans `croquiste/captures/`.
-
 ## Primitives
 
 | Fonction | Rôle |
 |---|---|
-| `frame(x, name, note=None, w=1280, h=800)` | Cadre d'écran à l'abscisse `x`, titre et note au-dessus. Cadres côte à côte : `x = 0, 1400, 2800…` |
+| `frame(x, name, note=None, w=1280, h=800, y=0)` | Cadre d'écran au point (`x`, `y`), titre et note au-dessus. Cadres en grille : colonnes à `x = 0, 1400, 2800…`, rangées à `y = 0, 1000, 2000…` |
 | `box(x, y, w, h, fill="transparent", stroke=LINE, rnd=True)` | Rectangle |
 | `txt(x, y, s, size=13, color=INK, mono=False)` | Texte, `\n` = plusieurs lignes |
 | `hline(x, y, w)` | Ligne horizontale |
 | `fleche(pts, color=INK, dashed=False)` | Flèche brisée `[[x, y], …]` |
-| `button(x, y, label, primary=False)` | Bouton |
+| `button(x, y, label, primary=False, color=None)` | Bouton ; `color` = fond d'un bouton principal |
+| `icone(x, y, nom, size=16, color=INK)` | Icône au trait : `trash`, `pencil`, `plus`, `x`, `check`, `search`, `user`, `settings`, `menu`, `bell`, `chevron-left`, `chevron-right`, `chevron-down`, `eye`, `download` |
 | `badge(x, y, label, color, bg)` | Pastille colorée |
 | `table(x, y, w, cols, rows, hl=None, mono=(), colors=None)` | Tableau |
-| `overlay(x)` | Voile sombre sur le cadre `x` (fond de fenêtre modale) |
-| `image(x, y, src, w, h, opacity=1)` | Capture d'écran du projet (png, jpg, webp, gif) intégrée dans la page, proportions gardées |
+| `overlay(x, y=0)` | Voile sombre sur le cadre placé en (`x`, `y`) (fond de fenêtre modale) |
 | `lien(x, y, w, h, cible)` | Zone cliquable (par-dessus un bouton) qui ouvre le cadre titré `cible` |
 
 Liens entre écrans : le bouton **▶ Prototype** de la page montre un écran à la fois, ajusté à la
 fenêtre. Un clic sur un lien affiche l'écran cible, `Échap` revient à la vue d'ensemble. En vue
 d'ensemble, les liens se surlignent au survol.
 
-Zoom : `Ctrl` + molette (ou pincement du pavé tactile) zoome et dézoome la vue d'ensemble, centré
-sur le curseur, pour voir tous les écrans d'un coup. Le zoom survit au rechargement automatique.
+Navigation dans la vue d'ensemble, comme dans un outil de design :
+
+- `Ctrl` + molette (ou pincement du pavé tactile) zoome, centré sur le curseur ;
+- clic droit + glisser déplace la vue ;
+- **Tout voir** ajuste le zoom pour montrer tous les écrans ;
+- le panneau **Écrans**, à gauche, liste les cadres : un clic ajuste la vue sur l'écran (en mode
+  prototype, il l'affiche). Un clic sur son titre le replie ou le déplie.
+
+Zoom et position survivent au rechargement automatique.
+
+Un projet entier tient dans une page : demandez par exemple « fais la maquette de toute l'appli
+dans la page `appli`, une rangée par module ». Les écrans sont rangés en grille, reliés par des
+`lien`.
 
 Couleurs : `INK`, `MUTED`, `LINE`, `BLUE`, `BLUE_BG`, `NAVY`, `OK`, `WARN`, `WARN_BG`, `ERR`,
 `ERR_BG`, `OFF`, `OFF_BG`, ou un code `#rrggbb`.
@@ -134,9 +128,6 @@ connaître pour s'en servir.
   un autre nom, ou via une commande shell, passe. Un fichier légitime nommé `mockup.html` est
   refusé.
 - Le hook lance `uvx` avant chaque écriture de fichier de Claude (quelques centaines de ms).
-- Capture d'une app web : un écran derrière une connexion donne la page de connexion. Capture
-  d'un client lourd sous Wayland : selon les outils installés, parfois l'écran entier.
-- Une capture intégrée alourdit la page (image en base64, 10 Mo au plus).
 - Maquettes nettes (traits droits), pas de style « dessiné à la main ».
 - La page se recharge toutes les 2 s, même sans changement : un léger clignotement est
   possible.

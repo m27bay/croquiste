@@ -6,12 +6,12 @@ from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
 
-from .primitives import COULEURS, Dessin
+from .primitives import COULEURS, ICONES, Dessin
 
 DOSSIER = Path("croquiste", "maquettes")  # seul emplacement où render écrit
 
 # Seules ces méthodes sont appelables par le modèle ; jamais de code Python reçu.
-AUTORISEES = ("frame", "box", "txt", "hline", "fleche", "button", "badge", "table", "overlay", "image", "lien")
+AUTORISEES = ("frame", "box", "txt", "hline", "fleche", "button", "icone", "badge", "table", "overlay", "lien")
 
 
 def _signature(fn):
@@ -73,12 +73,14 @@ calls : liste d'appels {{"fn": nom, "args": [...], "kwargs": {{...}}}}, exécut�
 (les suivants s'affichent au-dessus). nom : nom court de la page (lettres, chiffres, - et _),
 écrite dans croquiste/maquettes/<nom>.html à la racine du projet.
 
-Fonctions (coordonnées absolues en pixels ; y = 0 en haut des cadres) :
+Fonctions (coordonnées absolues en pixels sur toute la page) :
 {chr(10).join("- " + _signature(fn) + " : " + inspect.getdoc(getattr(Dessin, fn)).replace(chr(10), " ") for fn in AUTORISEES)}
 
 Couleurs : {", ".join(COULEURS)} (par leur nom), ou un code #rrggbb, ou white / transparent.
-Convention : un cadre par écran, côte à côte à x = 0, 1400, 2800… ; contenu d'un cadre entre
-x et x + 1280, y entre 0 et 800.
+Icônes : {", ".join(ICONES)}.
+Convention : un cadre par écran, en grille : colonnes à x = 0, 1400, 2800…, rangées à
+y = 0, 1000, 2000… (une rangée par parcours ou par module, par exemple). Le contenu d'un cadre
+placé en (x, y) va de x à x + 1280 et de y à y + 800, en coordonnées absolues.
 
 Liens entre écrans : lien(x, y, w, h, cible) par-dessus un bouton de l'écran A, cible = titre
 (name) du cadre B, qui doit être unique. Le bouton Prototype de la page montre un écran à la
@@ -86,11 +88,6 @@ fois : un clic sur un lien affiche l'écran cible, Échap revient à la vue d'en
 
 Modifier une page existante : lire le bloc <script type="application/json" id="croquis"> du
 fichier, qui contient la liste calls qui l'a produite, la modifier, relancer render avec le même nom.
-
-À partir d'une capture d'écran (image fournie, ou capture de l'application lancée) : placer
-l'image dans croquiste/captures/<nom>.png, la regarder, dessiner un wireframe fidèle avec les
-primitives dans un cadre à x = 0, et joindre la capture dans un second cadre « Capture » à
-x = 1400 avec image(1400, 0, "croquiste/captures/<nom>.png", 1280, 800).
 
 Exemple :
 [{{"fn": "frame", "args": [0, "Connexion"]}},

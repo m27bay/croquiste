@@ -4,7 +4,6 @@ Coordonnées en pixels sur une seule page. `save` écrit une page HTML autonome 
 seule toutes les 2 s, et qui garde dans un bloc `#croquis` la liste d'appels qui l'a produite.
 """
 
-import base64
 import html
 import json
 import math
@@ -36,10 +35,27 @@ COULEURS = {
 # Les couleurs finissent dans des attributs style : seules ces formes passent.
 _COULEUR = re.compile(r"#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,20}")
 
-# Formats acceptés par image, et taille maximale d'une capture intégrée.
-IMAGES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
-          ".webp": "image/webp", ".gif": "image/gif"}
-IMAGE_MAX = 10 * 1024 * 1024
+
+# Icônes au trait sur une grille 24 × 24, dessinées pour croquiste (style façon Lucide).
+ICONES = {
+    "trash": '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/>',
+    "pencil": '<path d="M16 3l5 5L8 21H3v-5z"/><path d="M14 5l5 5"/>',
+    "plus": '<path d="M12 5v14M5 12h14"/>',
+    "x": '<path d="M6 6l12 12M18 6L6 18"/>',
+    "check": '<path d="M4 12l5 5L20 6"/>',
+    "search": '<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',
+    "user": '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>',
+    "settings": '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/>'
+                '<path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+    "menu": '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    "bell": '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+    "chevron-left": '<path d="M15 6l-6 6 6 6"/>',
+    "chevron-right": '<path d="M9 6l6 6-6 6"/>',
+    "chevron-down": '<path d="M6 9l6 6 6-6"/>',
+    "eye": '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    "download": '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+}
+
 
 SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 MONO = "ui-monospace, 'Cascadia Mono', Consolas, monospace"
@@ -69,7 +85,7 @@ class Dessin:
     def __init__(self):
         self.els = []  # fragments HTML, dans l'ordre d'empilement
         self.traits = []  # fragments SVG des flèches
-        self.cadres = {}  # abscisse -> (largeur, hauteur)
+        self.cadres = {}  # (x, y) -> (largeur, hauteur)
         self.titres = []  # titres des cadres, cibles possibles des liens
         self.cibles = []  # cibles des liens, vérifiées par page()
         self.w = 0  # étendue de la page, pour les barres de défilement
@@ -85,17 +101,17 @@ class Dessin:
             f'<div{cls}{attrs} style="left:{_n(x, "x")}px;top:{_n(y, "y")}px;{style}">{contenu}</div>'
         )
 
-    def frame(self, x, name, note=None, w=1280, h=800):
-        """Cadre d'écran à l'abscisse `x` (y = 0). Titre `name` et `note` au-dessus."""
-        _n(w, "w"), _n(h, "h")
+    def frame(self, x, name, note=None, w=1280, h=800, y=0):
+        """Cadre d'écran au point (x, y). Titre `name` et `note` au-dessus."""
+        _n(w, "w"), _n(h, "h"), _n(y, "y")
         entete = f"<b>{_t(name)}</b>" + (f"<span>{_t(note)}</span>" if note else "")
         self._div(
-            x, 0, f"width:{_n(w, 'w')}px;height:{_n(h, 'h')}px",
+            x, y, f"width:{_n(w, 'w')}px;height:{_n(h, 'h')}px",
             f'<div class="entete">{entete}</div>', "cadre", f' data-titre="{_t(name)}"',
         )
-        self.cadres[x] = (w, h)
+        self.cadres[x, y] = (w, h)
         self.titres.append(str(name))
-        self._etend(x, 0, w, h)
+        self._etend(x, y, w, h)
 
     def box(self, x, y, w, h, fill="transparent", stroke=LINE, rnd=True):
         """Rectangle."""
@@ -151,10 +167,21 @@ class Dessin:
             f'<polygon points="{tete}" fill="{c}"/>'
         )
 
-    def button(self, x, y, label, primary=False):
-        """Bouton ; largeur selon le libellé."""
-        self._div(x, y, "", _t(label), "bouton primaire" if primary else "bouton")
+    def button(self, x, y, label, primary=False, color=None):
+        """Bouton ; largeur selon le libellé. `color` = fond d'un bouton principal (texte blanc)."""
+        style = f"background:{_c(color)};border-color:{_c(color)}" if color else ""
+        self._div(x, y, style, _t(label), "bouton primaire" if primary or color else "bouton")
         self._etend(x, y, len(str(label)) * 8 + 34, 36)
+
+    def icone(self, x, y, nom, size=16, color=INK):
+        """Icône `nom` dans un carré de `size` px, couleur `color`."""
+        if not isinstance(nom, str) or nom not in ICONES:
+            raise ValueError(f"icône inconnue : {nom!r} ; disponibles : {', '.join(ICONES)}")
+        s = _n(size, "size")
+        svg = ('<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" '
+               f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{ICONES[nom]}</svg>')
+        self._div(x, y, f"width:{s}px;height:{s}px;color:{_c(color)}", svg, "icone")
+        self._etend(x, y, size, size)
 
     def badge(self, x, y, label, color, bg):
         """Pastille colorée."""
@@ -189,37 +216,12 @@ class Dessin:
         )
         self._etend(x, y, w, 36 * (len(rows) + 1))
 
-    def image(self, x, y, src, w, h, opacity=1):
-        """Capture d'écran `src` (fichier du projet, png/jpg/webp/gif) dans la boîte w × h, proportions gardées."""
-        if not isinstance(src, str) or not src:
-            raise ValueError("src doit être le chemin d'une image du projet")
-        cwd = Path.cwd().resolve()
-        fichier = (cwd / src).resolve()
-        if not fichier.is_relative_to(cwd):
-            raise ValueError(f"{src!r} sort du dossier du projet {cwd}")
-        mime = IMAGES.get(fichier.suffix.lower())
-        if mime is None:
-            raise ValueError(f"{src!r} : format refusé (attendu : {', '.join(IMAGES)})")
-        if not fichier.is_file():
-            raise ValueError(f"{src!r} : fichier introuvable")
-        if fichier.stat().st_size > IMAGE_MAX:
-            raise ValueError(f"{src!r} : plus de {IMAGE_MAX // 1024 // 1024} Mo")
-        _n(opacity, "opacity")
-        if not 0 <= opacity <= 1:
-            raise ValueError(f"opacity doit être entre 0 et 1, reçu {opacity!r}")
-        donnees = base64.b64encode(fichier.read_bytes()).decode("ascii")
-        self.els.append(
-            f'<img class="capture" alt="" src="data:{mime};base64,{donnees}" style="left:{_n(x, "x")}px;'
-            f'top:{_n(y, "y")}px;width:{_n(w, "w")}px;height:{_n(h, "h")}px;opacity:{_n(opacity, "opacity")}">'
-        )
-        self._etend(x, y, w, h)
-
-    def overlay(self, x):
-        """Voile sombre sur le cadre d'abscisse `x` (fond de fenêtre modale)."""
-        if x not in self.cadres:
-            raise ValueError(f"aucun cadre à x={x!r} ; cadres : {sorted(self.cadres)}")
-        w, h = self.cadres[x]
-        self._div(x, 0, f"width:{w}px;height:{h}px;background:rgba(15,23,42,.45)")
+    def overlay(self, x, y=0):
+        """Voile sombre sur le cadre placé en (x, y) (fond de fenêtre modale)."""
+        if (x, y) not in self.cadres:
+            raise ValueError(f"aucun cadre en (x={x!r}, y={y!r}) ; cadres (x, y) : {sorted(self.cadres)}")
+        w, h = self.cadres[x, y]
+        self._div(x, y, f"width:{w}px;height:{h}px;background:rgba(15,23,42,.45)")
 
     def lien(self, x, y, w, h, cible):
         """Zone cliquable (à poser après le bouton ou l'élément visé) qui ouvre le cadre titré `cible`."""
@@ -265,7 +267,7 @@ _GABARIT = """<!DOCTYPE html>
 <meta charset="utf-8">
 <title>croquiste</title>
 <style>
-body {{ margin: 0; padding: 120px 60px 60px; background: #f1f3f5; font-family: {sans}; color: {ink}; }}
+body {{ margin: 0; padding: 120px 60px 60px 280px; background: #f1f3f5; font-family: {sans}; color: {ink}; }}
 #page {{ position: relative; width: {w}px; height: {h}px; }}
 #page > * {{ position: absolute; box-sizing: border-box; }}
 .cadre {{ background: #fff; border: 1px solid {line}; box-shadow: 0 1px 4px rgba(0,0,0,.08); }}
@@ -282,18 +284,30 @@ th {{ text-align: left; background: #f8f9fa; color: {muted}; font-weight: 600; }
 th, td {{ padding: 8px 10px; border-bottom: 1px solid {line}; overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; }}
 tr.hl td {{ background: {blue_bg}; }}
-.capture {{ object-fit: contain; }}
 #traits {{ position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }}
 .lien {{ cursor: pointer; border-radius: 6px; }}
 .lien:hover, .lien:focus-visible {{ background: rgba(25,113,194,.15); outline: 2px solid {blue}; }}
-#proto {{ position: fixed; top: 16px; left: 16px; z-index: 1; padding: 8px 14px; border: 1px solid {line};
-  border-radius: 6px; background: #fff; font: 13px {sans}; cursor: pointer; }}
+#outils {{ position: fixed; top: 16px; left: 16px; z-index: 1; display: flex; gap: 8px; }}
+.outil {{ padding: 8px 14px; border: 1px solid {line}; border-radius: 6px; background: #fff;
+  font: 13px {sans}; cursor: pointer; }}
+#ecrans {{ position: fixed; top: 60px; left: 16px; z-index: 1; width: 220px; max-height: calc(100vh - 76px);
+  overflow: auto; box-sizing: border-box; padding: 6px; border: 1px solid {line}; border-radius: 6px;
+  background: #fff; font-size: 13px; }}
+#ecrans summary {{ padding: 4px 8px; color: {muted}; font-size: 12px; font-weight: 600; cursor: pointer; }}
+#ecrans[open] summary {{ margin-bottom: 2px; }}
+#ecrans button {{ display: block; width: 100%; padding: 6px 8px; border: 0; border-radius: 4px;
+  background: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
+#ecrans button:hover, #ecrans button:focus-visible {{ background: {blue_bg}; }}
+body.glisse, body.glisse * {{ cursor: grabbing !important; user-select: none; }}
 body.proto {{ overflow: hidden; background: #343a40; }}
+body.proto #ecrans {{ display: none; }}
 body.proto #page {{ position: fixed; left: 0; top: 0; margin: 0; transform-origin: 0 0; }}
 </style>
 </head>
 <body>
-<button id="proto" type="button">▶ Prototype</button>
+<div id="outils"><button id="proto" class="outil" type="button">▶ Prototype</button><button id="tout" class="outil" type="button">Tout voir</button></div>
+<details id="ecrans" open><summary>Écrans</summary></details>
 <div id="page">
 {els}
 <svg id="traits" width="{w}" height="{h}">{traits}</svg>
@@ -305,6 +319,8 @@ body.proto #page {{ position: fixed; left: 0; top: 0; margin: 0; transform-origi
 // Recharge toutes les 2 s pour suivre les modifications de l'agent, en gardant défilement et zoom.
 const cle = "croquiste:" + location.pathname;
 const page = document.getElementById("page");
+const PX = 280, PY = 120, W = {w}, H = {h};  // padding gauche et haut du body, taille de la page
+const borne = v => Math.min(4, Math.max(0.1, v));
 const pos = JSON.parse(sessionStorage.getItem(cle) || "null");
 let z = (pos && pos[2]) || 1;
 page.style.zoom = z;
@@ -314,13 +330,50 @@ if (pos) scrollTo(pos[0], pos[1]);
 addEventListener("wheel", e => {{
   if (!(e.ctrlKey || e.metaKey) || actuel !== null) return;
   e.preventDefault();
-  const z2 = Math.min(4, Math.max(0.1, z * Math.exp(-e.deltaY * 0.002)));
+  const z2 = borne(z * Math.exp(-e.deltaY * 0.002));
   const r = page.getBoundingClientRect();
   const u = (e.clientX - r.left) / z, v = (e.clientY - r.top) / z;
   z = z2;
   page.style.zoom = z;
-  scrollTo(60 + u * z - e.clientX, 120 + v * z - e.clientY);  // 60, 120 : padding du body
+  scrollTo(PX + u * z - e.clientX, PY + v * z - e.clientY);
 }}, {{ passive: false }});
+
+// Déplacer la vue : clic droit + glisser.
+let glisse = null;
+addEventListener("pointerdown", e => {{
+  if (actuel !== null || e.button !== 2) return;
+  glisse = [e.clientX, e.clientY];
+  document.body.classList.add("glisse");
+}});
+// Pas de menu contextuel en vue d'ensemble : sous macOS et Linux, il s'ouvre dès l'appui et couperait le glisser.
+addEventListener("contextmenu", e => {{ if (actuel === null) e.preventDefault(); }});
+addEventListener("pointermove", e => {{
+  if (!glisse) return;
+  scrollBy(glisse[0] - e.clientX, glisse[1] - e.clientY);
+  glisse = [e.clientX, e.clientY];
+}});
+for (const t of ["pointerup", "pointercancel"]) addEventListener(t, () => {{
+  glisse = null;
+  document.body.classList.remove("glisse");
+}});
+
+// Position et taille d'un cadre, lues dans son style : indépendantes du zoom.
+const boite = f => ({{ x: parseFloat(f.style.left), y: parseFloat(f.style.top),
+  w: parseFloat(f.style.width), h: parseFloat(f.style.height) }});
+function zoome(z2, sx, sy) {{
+  z = z2;
+  page.style.zoom = z;
+  scrollTo(sx, sy);
+}}
+function toutVoir() {{
+  zoome(borne(Math.min((innerWidth - PX - 40) / W, (innerHeight - PY - 40) / H)), 0, 0);
+}}
+// Ajuste un cadre à la place laissée à droite du panneau des écrans, centré.
+function vise(f) {{
+  const b = boite(f), g = 252, cx = g + (innerWidth - g) / 2, cy = (innerHeight + 40) / 2;
+  const z2 = borne(Math.min((innerWidth - g - 60) / b.w, (innerHeight - 160) / b.h));
+  zoome(z2, PX + (b.x + b.w / 2) * z2 - cx, PY + (b.y + b.h / 2) * z2 - cy);
+}}
 
 // Mode prototype : un seul cadre à l'écran, ajusté à la fenêtre ; un clic sur un lien montre sa cible.
 const bouton = document.getElementById("proto");
@@ -329,13 +382,13 @@ let actuel = null;
 function montre(titre) {{
   const f = cadres.find(c => c.dataset.titre === titre);
   if (!f) return quitte();
-  const x = f.offsetLeft, w = f.offsetWidth, h = f.offsetHeight;
+  const {{ x, y, w, h }} = boite(f);
   const s = Math.min((innerWidth - 40) / w, (innerHeight - 40) / h);
   const ox = (innerWidth - w * s) / 2, oy = (innerHeight - h * s) / 2;
   document.body.classList.add("proto");
   page.style.zoom = 1;
-  page.style.transform = `translate(${{ox}}px,${{oy}}px) scale(${{s}}) translate(${{-x}}px,0)`;
-  page.style.clipPath = `inset(0 ${{page.offsetWidth - x - w}}px ${{page.offsetHeight - h}}px ${{x}}px)`;
+  page.style.transform = `translate(${{ox}}px,${{oy}}px) scale(${{s}}) translate(${{-x}}px,${{-y}}px)`;
+  page.style.clipPath = `inset(${{y}}px ${{W - x - w}}px ${{H - y - h}}px ${{x}}px)`;
   bouton.textContent = "Vue d'ensemble";
   actuel = titre;
   sessionStorage.setItem(cle + ":proto", titre);
@@ -354,15 +407,34 @@ page.addEventListener("click", e => {{
 }});
 bouton.addEventListener("click", () => {{
   if (actuel !== null) return quitte();
-  const premier = cadres.reduce((a, c) => (!a || c.offsetLeft < a.offsetLeft ? c : a), null);
-  if (premier) montre(premier.dataset.titre);
+  // Premier écran : le plus haut, puis le plus à gauche.
+  const premier = cadres.map(c => [boite(c), c]).sort(([a], [b]) => a.y - b.y || a.x - b.x)[0];
+  if (premier) montre(premier[1].dataset.titre);
 }});
+document.getElementById("tout").addEventListener("click", () => {{
+  if (actuel !== null) quitte();
+  toutVoir();
+}});
+
+// Panneau des écrans : un clic ajuste la vue sur l'écran (ou l'affiche en mode prototype).
+const ecrans = document.getElementById("ecrans");
+for (const c of cadres) {{
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = b.title = c.dataset.titre;
+  b.addEventListener("click", () => (actuel !== null ? montre(c.dataset.titre) : vise(c)));
+  ecrans.append(b);
+}}
+// Panneau replié ou déplié : gardé au rechargement.
+if (sessionStorage.getItem(cle + ":ecrans") === "0") ecrans.open = false;
+ecrans.addEventListener("toggle", () => sessionStorage.setItem(cle + ":ecrans", ecrans.open ? "1" : "0"));
 addEventListener("keydown", e => {{ if (e.key === "Escape" && actuel !== null) quitte(); }});
 addEventListener("resize", () => {{ if (actuel !== null) montre(actuel); }});
 const enCours = sessionStorage.getItem(cle + ":proto");
 if (enCours !== null) montre(enCours);
 
 setInterval(() => {{
+  if (glisse) return;  // ne pas couper un déplacement en cours
   sessionStorage.setItem(cle, JSON.stringify([scrollX, scrollY, z]));
   location.reload();
 }}, 2000);

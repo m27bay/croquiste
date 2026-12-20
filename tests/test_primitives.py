@@ -1,19 +1,9 @@
-import base64
 import json
-import os
 import re
-import tempfile
 import unittest
 from html.parser import HTMLParser
-from pathlib import Path
 
-from croquiste.primitives import BLUE, IMAGE_MAX, Dessin
-
-# PNG 1 × 1 transparent
-PNG = base64.b64decode(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
-)
-
+from croquiste.primitives import BLUE, Dessin
 
 def source(page):
     """Liste d'appels relue depuis le bloc #croquis."""
@@ -43,15 +33,24 @@ class TestPrimitives(unittest.TestCase):
         d.hline(10, 120, 200)
         d.fleche([[0, 0], [50, 0], [50, 50]], dashed=True)
         d.button(10, 140, "OK", primary=True)
+        d.button(40, 140, "Vert", color="#1f883d")
+        d.icone(120, 140, "trash", 20, "ERR")
         d.badge(80, 140, "Actif", "OK", "#ebfbee")
         d.table(10, 200, 400, [["A", 100], ["B", 300]], [["1", "2"], ["3", "4"]], hl=1, mono=[0])
         d.overlay(0)
         page = d.page([])
         for attendu in ("Accueil", "note", "ligne 1\nligne 2", "bouton primaire", "Actif",
                         "<table", "class=hl", "<polyline", "stroke-dasharray", "rgba(15,23,42,.45)",
-                        f"border:1px solid {BLUE}"):
+                        f"border:1px solid {BLUE}", "background:#1f883d",
+                        '<svg viewBox="0 0 24 24"', "width:20px;height:20px;color:#c92a2a"):
             self.assertIn(attendu, page)
-        self.assertEqual(len(d.els), 8)
+        self.assertEqual(len(d.els), 10)
+        with self.assertRaisesRegex(ValueError, "couleur invalide"):
+            d.button(0, 0, "x", color="red;x:y")
+        with self.assertRaisesRegex(ValueError, "couleur invalide"):
+            d.icone(0, 0, "trash", color="red;x:y")
+        with self.assertRaisesRegex(ValueError, "icône inconnue : 'poubelle' ; disponibles : trash"):
+            d.icone(0, 0, "poubelle")
         self.assertEqual(len(d.traits), 1)
 
     def test_texte_echappe(self):
@@ -101,6 +100,14 @@ class TestPrimitives(unittest.TestCase):
         self.d.overlay(0)
         self.assertIn("width:375px;height:812px", self.d.els[-1])
 
+    def test_cadre_place_en_2d(self):
+        self.d.frame(1400, "Fiche", y=1000)
+        self.d.overlay(1400, 1000)
+        self.assertIn("left:1400px;top:1000px;width:1280px;height:800px", self.d.els[-1])
+        self.assertEqual((self.d.w, self.d.h), (2680, 1800))
+        with self.assertRaisesRegex(ValueError, "aucun cadre"):
+            self.d.overlay(1400)  # y = 0 par défaut : pas de cadre là
+
     def test_lien_vers_cadre_declare_apres(self):
         self.d.frame(0, "Connexion")
         self.d.lien(500, 400, 120, 36, 'Accueil "<>')
@@ -121,49 +128,6 @@ class TestPrimitives(unittest.TestCase):
         d.lien(0, 0, 10, 10, "A")
         with self.assertRaisesRegex(ValueError, "2 cadres portent ce titre"):
             d.page([])
-
-
-class TestImage(unittest.TestCase):
-    def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
-        self.dossier = Path(self._tmp.name).resolve()
-        self._avant = os.getcwd()
-        os.chdir(self.dossier)
-        (self.dossier / "captures").mkdir()
-        (self.dossier / "captures" / "a.png").write_bytes(PNG)
-        self.d = Dessin()
-
-    def tearDown(self):
-        os.chdir(self._avant)
-        self._tmp.cleanup()
-
-    def test_image_integree(self):
-        self.d.image(1400, 0, "captures/a.png", 1280, 800, opacity=0.5)
-        el = self.d.els[-1]
-        self.assertIn('src="data:image/png;base64,' + base64.b64encode(PNG).decode() + '"', el)
-        self.assertIn("left:1400px;top:0px;width:1280px;height:800px;opacity:0.5", el)
-        self.assertEqual((self.d.w, self.d.h), (2680, 800))
-
-    def test_image_refusee(self):
-        (self.dossier / "notes.txt").write_text("x")
-        (self.dossier / "gros.png").write_bytes(b"\0" * (IMAGE_MAX + 1))
-        with tempfile.TemporaryDirectory() as ailleurs:
-            (Path(ailleurs) / "x.png").write_bytes(PNG)
-            for src, motif in (
-                ("../" + Path(ailleurs).name + "/x.png", "sort du dossier"),
-                (str(Path(ailleurs) / "x.png"), "sort du dossier"),
-                ("notes.txt", "format refusé"),
-                ("absente.png", "introuvable"),
-                ("gros.png", "plus de 10 Mo"),
-                ("", "chemin"),
-                (None, "chemin"),
-            ):
-                with self.subTest(src), self.assertRaisesRegex(ValueError, motif):
-                    self.d.image(0, 0, src, 100, 100)
-        for opacity in (-0.1, 1.5, "1", True):
-            with self.subTest(opacity), self.assertRaisesRegex(ValueError, "opacity"):
-                self.d.image(0, 0, "captures/a.png", 100, 100, opacity=opacity)
-        self.assertEqual(self.d.els, [])
 
 
 if __name__ == "__main__":

@@ -92,7 +92,7 @@ local. Coût : authentification à gérer, fichier renvoyé dans la réponse au 
   - Erreur : exception (erreur d'outil MCP) qui donne le numéro de l'appel fautif et la
     signature attendue.
 - **Liste blanche** : `frame`, `box`, `txt`, `hline`, `fleche`, `button`, `badge`, `table`,
-  `overlay`, `image`, `lien`. Tout autre `fn` est refusé. `save` n'est pas appelable : le serveur l'appelle
+  `overlay`, `lien`. Tout autre `fn` est refusé. `save` n'est pas appelable : le serveur l'appelle
   lui-même. Jamais d'exécution de code Python reçu du modèle.
 - **Sortie déterministe** : mêmes appels, même fichier (aucun aléatoire).
 - **Remise à zéro et parallélisme** : un nouveau `Dessin()` à chaque `render`. Pas d'état
