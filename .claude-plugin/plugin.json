@@ -1,0 +1,14 @@
+{
+  "name": "croquiste",
+  "version": "0.2.0",
+  "description": "Maquettes d'écrans dessinées par l'outil render de croquiste, dans croquiste/maquettes/ ; un hook refuse les maquettes écrites à la main.",
+  "author": { "name": "m27bay" },
+  "repository": "https://github.com/m27bay/croquiste",
+  "license": "MIT",
+  "mcpServers": {
+    "croquiste": {
+      "command": "uvx",
+      "args": ["--from", "${CLAUDE_PLUGIN_ROOT}", "croquiste"]
+    }
+  }
+}

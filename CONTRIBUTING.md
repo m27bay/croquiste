@@ -28,7 +28,8 @@ uv run python -m unittest discover -s tests
 
 - `develop` : branche de travail. Partez d'elle et ouvrez vos pull requests vers elle.
 - `main` : versions publiées.
-- Une version = un tag `vX.Y.Z`, que les utilisateurs citent dans leur `.mcp.json`.
+- Une version = un tag `vX.Y.Z`, que les utilisateurs citent dans leur `.mcp.json`. La même
+  version figure dans `pyproject.toml` et `.claude-plugin/plugin.json`.
 
 ## Règles du projet
 
@@ -41,6 +42,21 @@ uv run python -m unittest discover -s tests
 - **Page autonome** : aucune ressource externe (CDN, police, image en ligne).
 - **Rien sur stdout** : le flux stdio est réservé au protocole MCP.
 - **Projet générique** : aucun contenu propre à un projet client (noms, écrans, données).
+- **Un seul emplacement d'écriture** : `render` n'écrit que dans `croquiste/maquettes/` du
+  dossier courant.
+- **Le hook ne bloque jamais par erreur de lecture** : `croquiste/garde.py` laisse passer toute
+  entrée qu'il ne comprend pas.
+
+## Plugin Claude Code
+
+Le dépôt est aussi un marketplace : `.claude-plugin/marketplace.json` et `plugin.json` (serveur
+MCP), `hooks/hooks.json` (hook `PreToolUse` qui appelle `croquiste-garde`). Pour l'essayer
+depuis votre copie locale :
+
+```text
+/plugin marketplace add <chemin du dépôt>
+/plugin install croquiste@croquiste
+```
 
 ## Ajouter une primitive
 

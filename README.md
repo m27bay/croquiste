@@ -4,7 +4,8 @@ Serveur MCP qui permet à un agent (Claude Code, Codex CLI, Cursor, VS Code Copi
 de dessiner des maquettes d'écrans dans n'importe quel projet.
 
 L'agent appelle un seul outil, `render`, avec une liste de primitives (`frame`, `box`, `txt`,
-`button`, `table`…). croquiste écrit une page `.html` autonome dans le projet. Ouvrez-la dans
+`button`, `table`…) et un nom. croquiste écrit une page `.html` autonome dans
+`croquiste/maquettes/<nom>.html`, à la racine du projet. Ouvrez-la dans
 le navigateur et laissez l'onglet ouvert : elle se recharge toute seule toutes les 2 s, donc
 chaque modification de l'agent apparaît sans rouvrir le fichier.
 
@@ -16,14 +17,35 @@ Il faut [uv](https://docs.astral.sh/uv/) sur la machine :
 winget install astral-sh.uv
 ```
 
-Puis déclarer le serveur dans le projet. Pour Claude Code, fichier `.mcp.json` à la racine :
+### Claude Code : le plugin
+
+Le plugin rend croquiste disponible dans tous les projets et le rend obligatoire pour les
+maquettes. Dans Claude Code :
+
+```text
+/plugin marketplace add m27bay/croquiste
+/plugin install croquiste@croquiste
+```
+
+Une fois le plugin activé :
+
+- le serveur `croquiste` est lancé dans chaque projet, depuis la copie du plugin (même version) ;
+- un hook refuse à Claude d'écrire lui-même une maquette et le renvoie vers `render`. Il bloque
+  tout fichier sous `croquiste/maquettes/`, et tout `.html`, `.htm` ou `.svg` dont le chemin
+  contient `maquette`, `mockup` ou `wireframe`.
+
+Désactivez le plugin (`/plugin`) pour tout retirer d'un coup.
+
+### Autres clients, ou sans le plugin
+
+Déclarer le serveur dans le projet. Pour Claude Code, fichier `.mcp.json` à la racine :
 
 ```json
 {
   "mcpServers": {
     "croquiste": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/m27bay/croquiste.git@v0.1.1", "croquiste"]
+      "args": ["--from", "git+https://github.com/m27bay/croquiste.git@v0.2.0", "croquiste"]
     }
   }
 }
@@ -32,14 +54,14 @@ Puis déclarer le serveur dans le projet. Pour Claude Code, fichier `.mcp.json` 
 Les autres clients (Codex CLI, Cursor, VS Code, Gemini CLI) ont un format proche : même
 commande, mêmes arguments, dans leur propre fichier de configuration MCP.
 
-`uvx` télécharge et met en cache la version du tag (`@v0.1.1`) ; pour changer de version,
+`uvx` télécharge et met en cache la version du tag (`@v0.2.0`) ; pour changer de version,
 changez le tag. Les versions sont listées dans les
 [tags](https://github.com/m27bay/croquiste/tags).
 
 ### Dossier de travail
 
-croquiste écrit dans le dossier depuis lequel le client le lance, et refuse d'écrire hors de
-ce dossier. Claude Code le lance à la racine du projet. Si un client le lance depuis le dossier
+croquiste écrit dans `croquiste/maquettes/` sous le dossier depuis lequel le client le lance,
+et nulle part ailleurs. Claude Code le lance à la racine du projet. Si un client le lance depuis le dossier
 personnel ou la racine du disque, `render` refuse avec un message : réglez alors le dossier de
 travail du serveur dans la configuration de ce client (souvent une clé `cwd`) sur la racine du
 projet.
@@ -48,7 +70,9 @@ projet.
 
 Demandez simplement à l'agent :
 
-> Dessine un écran de connexion dans `maquettes/connexion.html`.
+> Dessine un écran de connexion.
+
+L'agent choisit un nom court (`connexion`) et croquiste écrit `croquiste/maquettes/connexion.html`.
 
 Puis ouvrez le fichier dans votre navigateur (l'outil renvoie son URL `file:///…`) et
 laissez l'onglet ouvert. Pour modifier :
@@ -80,6 +104,10 @@ connaître pour s'en servir.
 
 ## Limites
 
+- Le hook du plugin repère les maquettes par leur chemin : une maquette écrite à la main sous
+  un autre nom, ou via une commande shell, passe. Un fichier légitime nommé `mockup.html` est
+  refusé.
+- Le hook lance `uvx` avant chaque écriture de fichier de Claude (quelques centaines de ms).
 - Maquettes nettes (traits droits), pas de style « dessiné à la main ».
 - La page se recharge toutes les 2 s, même sans changement : un léger clignotement est
   possible.
