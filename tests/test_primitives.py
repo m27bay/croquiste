@@ -34,17 +34,23 @@ class TestPrimitives(unittest.TestCase):
         d.fleche([[0, 0], [50, 0], [50, 50]], dashed=True)
         d.button(10, 140, "OK", primary=True)
         d.button(40, 140, "Vert", color="#1f883d")
+        d.icone(120, 140, "trash", 20, "ERR")
         d.badge(80, 140, "Actif", "OK", "#ebfbee")
         d.table(10, 200, 400, [["A", 100], ["B", 300]], [["1", "2"], ["3", "4"]], hl=1, mono=[0])
         d.overlay(0)
         page = d.page([])
         for attendu in ("Accueil", "note", "ligne 1\nligne 2", "bouton primaire", "Actif",
                         "<table", "class=hl", "<polyline", "stroke-dasharray", "rgba(15,23,42,.45)",
-                        f"border:1px solid {BLUE}", "background:#1f883d"):
+                        f"border:1px solid {BLUE}", "background:#1f883d",
+                        '<svg viewBox="0 0 24 24"', "width:20px;height:20px;color:#c92a2a"):
             self.assertIn(attendu, page)
-        self.assertEqual(len(d.els), 9)
+        self.assertEqual(len(d.els), 10)
         with self.assertRaisesRegex(ValueError, "couleur invalide"):
             d.button(0, 0, "x", color="red;x:y")
+        with self.assertRaisesRegex(ValueError, "couleur invalide"):
+            d.icone(0, 0, "trash", color="red;x:y")
+        with self.assertRaisesRegex(ValueError, "icône inconnue : 'poubelle' ; disponibles : trash"):
+            d.icone(0, 0, "poubelle")
         self.assertEqual(len(d.traits), 1)
 
     def test_texte_echappe(self):

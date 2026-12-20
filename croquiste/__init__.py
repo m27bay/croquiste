@@ -6,12 +6,12 @@ from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
 
-from .primitives import COULEURS, Dessin
+from .primitives import COULEURS, ICONES, Dessin
 
 DOSSIER = Path("croquiste", "maquettes")  # seul emplacement où render écrit
 
 # Seules ces méthodes sont appelables par le modèle ; jamais de code Python reçu.
-AUTORISEES = ("frame", "box", "txt", "hline", "fleche", "button", "badge", "table", "overlay", "lien")
+AUTORISEES = ("frame", "box", "txt", "hline", "fleche", "button", "icone", "badge", "table", "overlay", "lien")
 
 
 def _signature(fn):
@@ -77,6 +77,7 @@ Fonctions (coordonnées absolues en pixels sur toute la page) :
 {chr(10).join("- " + _signature(fn) + " : " + inspect.getdoc(getattr(Dessin, fn)).replace(chr(10), " ") for fn in AUTORISEES)}
 
 Couleurs : {", ".join(COULEURS)} (par leur nom), ou un code #rrggbb, ou white / transparent.
+Icônes : {", ".join(ICONES)}.
 Convention : un cadre par écran, en grille : colonnes à x = 0, 1400, 2800…, rangées à
 y = 0, 1000, 2000… (une rangée par parcours ou par module, par exemple). Le contenu d'un cadre
 placé en (x, y) va de x à x + 1280 et de y à y + 800, en coordonnées absolues.
