@@ -119,6 +119,9 @@ Liens entre écrans : le bouton **▶ Prototype** de la page montre un écran à
 fenêtre. Un clic sur un lien affiche l'écran cible, `Échap` revient à la vue d'ensemble. En vue
 d'ensemble, les liens se surlignent au survol.
 
+Zoom : `Ctrl` + molette (ou pincement du pavé tactile) zoome et dézoome la vue d'ensemble, centré
+sur le curseur, pour voir tous les écrans d'un coup. Le zoom survit au rechargement automatique.
+
 Couleurs : `INK`, `MUTED`, `LINE`, `BLUE`, `BLUE_BG`, `NAVY`, `OK`, `WARN`, `WARN_BG`, `ERR`,
 `ERR_BG`, `OFF`, `OFF_BG`, ou un code `#rrggbb`.
 
