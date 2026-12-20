@@ -70,6 +70,8 @@ class Dessin:
         self.els = []  # fragments HTML, dans l'ordre d'empilement
         self.traits = []  # fragments SVG des flèches
         self.cadres = {}  # abscisse -> (largeur, hauteur)
+        self.titres = []  # titres des cadres, cibles possibles des liens
+        self.cibles = []  # cibles des liens, vérifiées par page()
         self.w = 0  # étendue de la page, pour les barres de défilement
         self.h = 0
 
@@ -77,10 +79,10 @@ class Dessin:
         self.w = max(self.w, x + w)
         self.h = max(self.h, y + h)
 
-    def _div(self, x, y, style, contenu="", classe=""):
+    def _div(self, x, y, style, contenu="", classe="", attrs=""):
         cls = f' class="{classe}"' if classe else ""
         self.els.append(
-            f'<div{cls} style="left:{_n(x, "x")}px;top:{_n(y, "y")}px;{style}">{contenu}</div>'
+            f'<div{cls}{attrs} style="left:{_n(x, "x")}px;top:{_n(y, "y")}px;{style}">{contenu}</div>'
         )
 
     def frame(self, x, name, note=None, w=1280, h=800):
@@ -89,9 +91,10 @@ class Dessin:
         entete = f"<b>{_t(name)}</b>" + (f"<span>{_t(note)}</span>" if note else "")
         self._div(
             x, 0, f"width:{_n(w, 'w')}px;height:{_n(h, 'h')}px",
-            f'<div class="entete">{entete}</div>', "cadre",
+            f'<div class="entete">{entete}</div>', "cadre", f' data-titre="{_t(name)}"',
         )
         self.cadres[x] = (w, h)
+        self.titres.append(str(name))
         self._etend(x, 0, w, h)
 
     def box(self, x, y, w, h, fill="transparent", stroke=LINE, rnd=True):
@@ -218,8 +221,23 @@ class Dessin:
         w, h = self.cadres[x]
         self._div(x, 0, f"width:{w}px;height:{h}px;background:rgba(15,23,42,.45)")
 
+    def lien(self, x, y, w, h, cible):
+        """Zone cliquable (à poser après le bouton ou l'élément visé) qui ouvre le cadre titré `cible`."""
+        self.els.append(
+            f'<a class="lien" href="#" data-cible="{_t(cible)}" style="left:{_n(x, "x")}px;'
+            f'top:{_n(y, "y")}px;width:{_n(w, "w")}px;height:{_n(h, "h")}px"></a>'
+        )
+        self.cibles.append(str(cible))
+        self._etend(x, y, w, h)
+
     def page(self, calls):
         """Page HTML complète. `calls` est recopié dans le bloc `#croquis`."""
+        # Vérifié ici, pas dans lien : un lien vise souvent un cadre déclaré après lui.
+        for c in self.cibles:
+            n = self.titres.count(c)
+            if n != 1:
+                cas = "aucun cadre de ce titre" if n == 0 else f"{n} cadres portent ce titre"
+                raise ValueError(f"lien vers « {c} » : {cas} ; cadres : {', '.join(self.titres)}")
         # `<` échappé : le JSON ne peut ni fermer la balise <script> ni ouvrir un commentaire.
         source = json.dumps(calls, ensure_ascii=False, indent=1).replace("<", "\\u003c")
         w, h = math.ceil(self.w) + 40, math.ceil(self.h) + 40
@@ -266,9 +284,16 @@ th, td {{ padding: 8px 10px; border-bottom: 1px solid {line}; overflow: hidden;
 tr.hl td {{ background: {blue_bg}; }}
 .capture {{ object-fit: contain; }}
 #traits {{ position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }}
+.lien {{ cursor: pointer; border-radius: 6px; }}
+.lien:hover, .lien:focus-visible {{ background: rgba(25,113,194,.15); outline: 2px solid {blue}; }}
+#proto {{ position: fixed; top: 16px; left: 16px; z-index: 1; padding: 8px 14px; border: 1px solid {line};
+  border-radius: 6px; background: #fff; font: 13px {sans}; cursor: pointer; }}
+body.proto {{ overflow: hidden; background: #343a40; }}
+body.proto #page {{ position: fixed; left: 0; top: 0; margin: 0; transform-origin: 0 0; }}
 </style>
 </head>
 <body>
+<button id="proto" type="button">▶ Prototype</button>
 <div id="page">
 {els}
 <svg id="traits" width="{w}" height="{h}">{traits}</svg>
@@ -281,6 +306,46 @@ tr.hl td {{ background: {blue_bg}; }}
 const cle = "croquiste:" + location.pathname;
 const pos = JSON.parse(sessionStorage.getItem(cle) || "null");
 if (pos) scrollTo(pos[0], pos[1]);
+
+// Mode prototype : un seul cadre à l'écran, ajusté à la fenêtre ; un clic sur un lien montre sa cible.
+const page = document.getElementById("page");
+const bouton = document.getElementById("proto");
+const cadres = [...document.querySelectorAll(".cadre")];
+let actuel = null;
+function montre(titre) {{
+  const f = cadres.find(c => c.dataset.titre === titre);
+  if (!f) return quitte();
+  const x = f.offsetLeft, w = f.offsetWidth, h = f.offsetHeight;
+  const s = Math.min((innerWidth - 40) / w, (innerHeight - 40) / h);
+  const ox = (innerWidth - w * s) / 2, oy = (innerHeight - h * s) / 2;
+  document.body.classList.add("proto");
+  page.style.transform = `translate(${{ox}}px,${{oy}}px) scale(${{s}}) translate(${{-x}}px,0)`;
+  page.style.clipPath = `inset(0 ${{page.offsetWidth - x - w}}px ${{page.offsetHeight - h}}px ${{x}}px)`;
+  bouton.textContent = "Vue d'ensemble";
+  actuel = titre;
+  sessionStorage.setItem(cle + ":proto", titre);
+}}
+function quitte() {{
+  document.body.classList.remove("proto");
+  page.style.transform = page.style.clipPath = "";
+  bouton.textContent = "▶ Prototype";
+  actuel = null;
+  sessionStorage.removeItem(cle + ":proto");
+}}
+page.addEventListener("click", e => {{
+  const l = e.target.closest(".lien");
+  if (l) {{ e.preventDefault(); montre(l.dataset.cible); }}
+}});
+bouton.addEventListener("click", () => {{
+  if (actuel !== null) return quitte();
+  const premier = cadres.reduce((a, c) => (!a || c.offsetLeft < a.offsetLeft ? c : a), null);
+  if (premier) montre(premier.dataset.titre);
+}});
+addEventListener("keydown", e => {{ if (e.key === "Escape" && actuel !== null) quitte(); }});
+addEventListener("resize", () => {{ if (actuel !== null) montre(actuel); }});
+const enCours = sessionStorage.getItem(cle + ":proto");
+if (enCours !== null) montre(enCours);
+
 setInterval(() => {{
   sessionStorage.setItem(cle, JSON.stringify([scrollX, scrollY]));
   location.reload();

@@ -101,6 +101,27 @@ class TestPrimitives(unittest.TestCase):
         self.d.overlay(0)
         self.assertIn("width:375px;height:812px", self.d.els[-1])
 
+    def test_lien_vers_cadre_declare_apres(self):
+        self.d.frame(0, "Connexion")
+        self.d.lien(500, 400, 120, 36, 'Accueil "<>')
+        self.d.frame(1400, 'Accueil "<>')
+        page = self.d.page([])
+        self.assertIn('class="lien" href="#" data-cible="Accueil &quot;&lt;&gt;"', page)
+        self.assertIn('data-titre="Accueil &quot;&lt;&gt;"', page)
+        self.assertNotIn('"<>', page.split('id="croquis"')[0])
+
+    def test_lien_cible_inconnue_ou_ambigue_refuse(self):
+        self.d.frame(0, "A")
+        self.d.lien(0, 0, 10, 10, "B")
+        with self.assertRaisesRegex(ValueError, "« B » : aucun cadre de ce titre ; cadres : A"):
+            self.d.page([])
+        d = Dessin()
+        d.frame(0, "A")
+        d.frame(1400, "A")
+        d.lien(0, 0, 10, 10, "A")
+        with self.assertRaisesRegex(ValueError, "2 cadres portent ce titre"):
+            d.page([])
+
 
 class TestImage(unittest.TestCase):
     def setUp(self):
