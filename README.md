@@ -91,7 +91,7 @@ relit, la modifie et relance `render`, même dans une autre session.
 | `txt(x, y, s, size=13, color=INK, mono=False)` | Texte, `\n` = plusieurs lignes |
 | `hline(x, y, w)` | Ligne horizontale |
 | `fleche(pts, color=INK, dashed=False)` | Flèche brisée `[[x, y], …]` |
-| `button(x, y, label, primary=False)` | Bouton |
+| `button(x, y, label, primary=False, color=None)` | Bouton ; `color` = fond d'un bouton principal |
 | `badge(x, y, label, color, bg)` | Pastille colorée |
 | `table(x, y, w, cols, rows, hl=None, mono=(), colors=None)` | Tableau |
 | `overlay(x, y=0)` | Voile sombre sur le cadre placé en (`x`, `y`) (fond de fenêtre modale) |

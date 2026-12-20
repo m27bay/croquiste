@@ -146,9 +146,10 @@ class Dessin:
             f'<polygon points="{tete}" fill="{c}"/>'
         )
 
-    def button(self, x, y, label, primary=False):
-        """Bouton ; largeur selon le libellé."""
-        self._div(x, y, "", _t(label), "bouton primaire" if primary else "bouton")
+    def button(self, x, y, label, primary=False, color=None):
+        """Bouton ; largeur selon le libellé. `color` = fond d'un bouton principal (texte blanc)."""
+        style = f"background:{_c(color)};border-color:{_c(color)}" if color else ""
+        self._div(x, y, style, _t(label), "bouton primaire" if primary or color else "bouton")
         self._etend(x, y, len(str(label)) * 8 + 34, 36)
 
     def badge(self, x, y, label, color, bg):
