@@ -101,7 +101,7 @@ relit, la modifie et relance `render`, même dans une autre session.
 Liens entre écrans : le bouton **▶ Prototype** de la page montre un écran à la fois, ajusté à la
 fenêtre. Un clic sur un lien affiche l'écran cible, `Échap` revient à la vue d'ensemble. En vue
 d'ensemble, les liens se surlignent au survol et un clic ajuste la vue sur l'écran cible, sans
-passer en mode prototype : l'écran cible est surligné en bleu un instant, le reste assombri.
+passer en mode prototype : l'écran cible est surligné en bleu et clignote deux fois, le reste assombri.
 
 Navigation dans la vue d'ensemble, comme dans un outil de design :
 
