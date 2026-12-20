@@ -129,7 +129,7 @@ Navigation dans la vue d'ensemble, comme dans un outil de design :
 - `Espace` + glisser, ou clic molette + glisser, déplace la vue ;
 - **Tout voir** ajuste le zoom pour montrer tous les écrans ;
 - le panneau **Écrans**, à gauche, liste les cadres : un clic ajuste la vue sur l'écran (en mode
-  prototype, il l'affiche).
+  prototype, il l'affiche). Un clic sur son titre le replie ou le déplie.
 
 Zoom et position survivent au rechargement automatique.
 

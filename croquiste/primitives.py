@@ -292,7 +292,8 @@ tr.hl td {{ background: {blue_bg}; }}
 #ecrans {{ position: fixed; top: 60px; left: 16px; z-index: 1; width: 220px; max-height: calc(100vh - 76px);
   overflow: auto; box-sizing: border-box; padding: 6px; border: 1px solid {line}; border-radius: 6px;
   background: #fff; font-size: 13px; }}
-#ecrans b {{ display: block; padding: 4px 8px 6px; color: {muted}; font-size: 12px; font-weight: 600; }}
+#ecrans summary {{ padding: 4px 8px; color: {muted}; font-size: 12px; font-weight: 600; cursor: pointer; }}
+#ecrans[open] summary {{ margin-bottom: 2px; }}
 #ecrans button {{ display: block; width: 100%; padding: 6px 8px; border: 0; border-radius: 4px;
   background: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
@@ -306,7 +307,7 @@ body.proto #page {{ position: fixed; left: 0; top: 0; margin: 0; transform-origi
 </head>
 <body>
 <div id="outils"><button id="proto" class="outil" type="button">▶ Prototype</button><button id="tout" class="outil" type="button">Tout voir</button></div>
-<nav id="ecrans" aria-label="Écrans"><b>Écrans</b></nav>
+<details id="ecrans" open><summary>Écrans</summary></details>
 <div id="page">
 {els}
 <svg id="traits" width="{w}" height="{h}">{traits}</svg>
@@ -433,6 +434,9 @@ for (const c of cadres) {{
   b.addEventListener("click", () => (actuel !== null ? montre(c.dataset.titre) : vise(c)));
   ecrans.append(b);
 }}
+// Panneau replié ou déplié : gardé au rechargement.
+if (sessionStorage.getItem(cle + ":ecrans") === "0") ecrans.open = false;
+ecrans.addEventListener("toggle", () => sessionStorage.setItem(cle + ":ecrans", ecrans.open ? "1" : "0"));
 addEventListener("keydown", e => {{ if (e.key === "Escape" && actuel !== null) quitte(); }});
 addEventListener("resize", () => {{ if (actuel !== null) montre(actuel); }});
 const enCours = sessionStorage.getItem(cle + ":proto");
