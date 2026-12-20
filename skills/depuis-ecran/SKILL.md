@@ -1,6 +1,6 @@
 ---
 name: depuis-ecran
-description: Fait une maquette croquiste à partir d'un écran existant, soit une capture d'écran fournie, soit l'application du projet lancée (app web ou client lourd), avec la capture d'origine jointe. À utiliser pour « maquette depuis cette capture », « fais la maquette de l'écran actuel », « reproduis l'écran de l'appli », « screenshot vers maquette ».
+description: Fait une maquette croquiste à partir d'un écran existant, soit une capture d'écran fournie, soit l'application du projet lancée (app web ou client lourd), avec ou sans la capture d'origine jointe. À utiliser pour « maquette depuis cette capture », « fais la maquette de l'écran actuel », « reproduis l'écran de l'appli », « screenshot vers maquette ».
 ---
 
 # Maquette depuis un écran existant
@@ -9,6 +9,8 @@ But : un seul appel à l'outil `render` de croquiste, qui contient :
 - un wireframe fidèle à l'écran, dessiné avec les primitives dans un cadre à x = 0 ;
 - la capture d'origine dans un second cadre « Capture » à x = 1400 :
   `{"fn": "image", "args": [1400, 0, "croquiste/captures/<nom>.png", 1280, 800]}`.
+
+Option **sans capture** : si l'utilisateur demande le wireframe seul (« sans la capture », « juste la maquette »), pas de cadre « Capture » ni d'`image` : la page reste légère. Sinon, la capture est jointe. La capture est quand même prise à l'étape 1 : il faut la regarder pour dessiner.
 
 `<nom>` est un nom court (lettres, chiffres, `-`, `_`), le même pour la capture et pour la maquette.
 
@@ -88,9 +90,11 @@ Lire l'image avec l'outil de lecture de fichiers. Relever la mise en page, les t
 
 Un seul `render` avec le nom `<nom>` :
 - `frame(0, "<titre de l'écran>")`, puis le wireframe, sur une base de 1280 × 800 : mêmes zones, mêmes libellés, mêmes colonnes de tableau ;
-- `frame(1400, "Capture", "<source : fichier, URL ou application>")`, puis `image(1400, 0, "croquiste/captures/<nom>.png", 1280, 800)`.
+- sauf option sans capture : `frame(1400, "Capture", "<source : fichier, URL ou application>")`, puis `image(1400, 0, "croquiste/captures/<nom>.png", 1280, 800)`.
 
 Les proportions de la capture sont gardées dans la boîte 1280 × 800.
+
+Plusieurs écrans dans la même page : une rangée par écran, à y = 0, 1000, 2000… Le wireframe va dans `frame(0, "<titre>", y=<y>)`, et la capture (sauf option sans capture) dans `frame(1400, "Capture <titre>", "<source>", y=<y>)` avec `image(1400, <y>, "croquiste/captures/<nom de l'écran>.png", 1280, 800)`. Les titres de cadre doivent rester uniques. Au-delà de quelques écrans, proposer l'option sans capture : chaque capture alourdit la page.
 
 ## 4. Ranger
 
