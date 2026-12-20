@@ -1,9 +1,18 @@
+import base64
 import json
+import os
 import re
+import tempfile
 import unittest
 from html.parser import HTMLParser
+from pathlib import Path
 
-from croquiste.primitives import BLUE, Dessin
+from croquiste.primitives import BLUE, IMAGE_MAX, Dessin
+
+# PNG 1 × 1 transparent
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+)
 
 
 def source(page):
@@ -91,6 +100,49 @@ class TestPrimitives(unittest.TestCase):
         self.d.frame(0, "Mobile", w=375, h=812)
         self.d.overlay(0)
         self.assertIn("width:375px;height:812px", self.d.els[-1])
+
+
+class TestImage(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dossier = Path(self._tmp.name).resolve()
+        self._avant = os.getcwd()
+        os.chdir(self.dossier)
+        (self.dossier / "captures").mkdir()
+        (self.dossier / "captures" / "a.png").write_bytes(PNG)
+        self.d = Dessin()
+
+    def tearDown(self):
+        os.chdir(self._avant)
+        self._tmp.cleanup()
+
+    def test_image_integree(self):
+        self.d.image(1400, 0, "captures/a.png", 1280, 800, opacity=0.5)
+        el = self.d.els[-1]
+        self.assertIn('src="data:image/png;base64,' + base64.b64encode(PNG).decode() + '"', el)
+        self.assertIn("left:1400px;top:0px;width:1280px;height:800px;opacity:0.5", el)
+        self.assertEqual((self.d.w, self.d.h), (2680, 800))
+
+    def test_image_refusee(self):
+        (self.dossier / "notes.txt").write_text("x")
+        (self.dossier / "gros.png").write_bytes(b"\0" * (IMAGE_MAX + 1))
+        with tempfile.TemporaryDirectory() as ailleurs:
+            (Path(ailleurs) / "x.png").write_bytes(PNG)
+            for src, motif in (
+                ("../" + Path(ailleurs).name + "/x.png", "sort du dossier"),
+                (str(Path(ailleurs) / "x.png"), "sort du dossier"),
+                ("notes.txt", "format refusé"),
+                ("absente.png", "introuvable"),
+                ("gros.png", "plus de 10 Mo"),
+                ("", "chemin"),
+                (None, "chemin"),
+            ):
+                with self.subTest(src), self.assertRaisesRegex(ValueError, motif):
+                    self.d.image(0, 0, src, 100, 100)
+        for opacity in (-0.1, 1.5, "1", True):
+            with self.subTest(opacity), self.assertRaisesRegex(ValueError, "opacity"):
+                self.d.image(0, 0, "captures/a.png", 100, 100, opacity=opacity)
+        self.assertEqual(self.d.els, [])
 
 
 if __name__ == "__main__":

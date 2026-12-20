@@ -1,0 +1,12 @@
+{
+  "name": "croquiste",
+  "owner": { "name": "m27bay" },
+  "description": "Plugin croquiste : maquettes d'écrans en HTML dessinées par un serveur MCP.",
+  "plugins": [
+    {
+      "name": "croquiste",
+      "source": "./",
+      "description": "Maquettes d'écrans via l'outil render de croquiste, maquettes écrites à la main refusées."
+    }
+  ]
+}
