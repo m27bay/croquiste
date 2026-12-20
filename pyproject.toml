@@ -1,6 +1,6 @@
 [project]
 name = "croquiste"
-version = "0.3.0"
+version = "0.4.0"
 description = "Serveur MCP : un agent dessine des maquettes d'écrans en HTML, rechargées en direct."
 readme = "README.md"
 license = "MIT"
