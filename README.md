@@ -45,7 +45,7 @@ Déclarer le serveur dans le projet. Pour Claude Code, fichier `.mcp.json` à la
   "mcpServers": {
     "croquiste": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/m27bay/croquiste.git@v0.5.0", "croquiste"]
+      "args": ["--from", "git+https://github.com/m27bay/croquiste.git@v0.6.0", "croquiste"]
     }
   }
 }
@@ -54,7 +54,7 @@ Déclarer le serveur dans le projet. Pour Claude Code, fichier `.mcp.json` à la
 Les autres clients (Codex CLI, Cursor, VS Code, Gemini CLI) ont un format proche : même
 commande, mêmes arguments, dans leur propre fichier de configuration MCP.
 
-`uvx` télécharge et met en cache la version du tag (`@v0.5.0`) ; pour changer de version,
+`uvx` télécharge et met en cache la version du tag (`@v0.6.0`) ; pour changer de version,
 changez le tag. Les versions sont listées dans les
 [tags](https://github.com/m27bay/croquiste/tags).
 
