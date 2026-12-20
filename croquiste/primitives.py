@@ -287,6 +287,10 @@ tr.hl td {{ background: {blue_bg}; }}
 #traits {{ position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }}
 .lien {{ cursor: pointer; border-radius: 6px; }}
 .lien:hover, .lien:focus-visible {{ background: rgba(25,113,194,.15); outline: 2px solid {blue}; }}
+/* Cible d'un lien en vue d'ensemble : contour bleu, le reste assombri, puis fondu. */
+#halo {{ position: absolute; z-index: 10; pointer-events: none; opacity: 0; transition: opacity .8s;
+  outline: 4px solid {blue}; box-shadow: 0 0 0 100000px rgba(0,0,0,.35); }}
+#halo.on {{ opacity: 1; transition: none; }}
 #outils {{ position: fixed; top: 16px; left: 16px; z-index: 1; display: flex; gap: 8px; }}
 .outil {{ padding: 8px 14px; border: 1px solid {line}; border-radius: 6px; background: #fff;
   font: 13px {sans}; cursor: pointer; }}
@@ -408,8 +412,18 @@ page.addEventListener("click", e => {{
   e.preventDefault();
   if (actuel !== null) return montre(l.dataset.cible);
   const f = cadres.find(c => c.dataset.titre === l.dataset.cible);
-  if (f) vise(f);
+  if (f) {{ vise(f); surligne(f); }}
 }});
+const halo = document.createElement("div");
+halo.id = "halo";
+page.append(halo);
+function surligne(f) {{
+  const b = boite(f);
+  Object.assign(halo.style, {{ left: b.x + "px", top: b.y + "px", width: b.w + "px", height: b.h + "px" }});
+  halo.classList.add("on");
+  clearTimeout(halo.t);
+  halo.t = setTimeout(() => halo.classList.remove("on"), 1000);
+}}
 bouton.addEventListener("click", () => {{
   if (actuel !== null) return quitte();
   // Premier écran : le plus haut, puis le plus à gauche.
