@@ -336,14 +336,13 @@ addEventListener("wheel", e => {{
   scrollTo(PX + u * z - e.clientX, PY + v * z - e.clientY);
 }}, {{ passive: false }});
 
-// Déplacer la vue : clic droit (ou molette) + glisser.
+// Déplacer la vue : clic droit + glisser.
 let glisse = null;
 addEventListener("pointerdown", e => {{
-  if (actuel !== null || !(e.button === 1 || e.button === 2)) return;
+  if (actuel !== null || e.button !== 2) return;
   glisse = [e.clientX, e.clientY];
   document.body.classList.add("glisse");
 }});
-addEventListener("mousedown", e => {{ if (glisse) e.preventDefault(); }});  // pas d'autodéfilement (molette)
 // Pas de menu contextuel en vue d'ensemble : sous macOS et Linux, il s'ouvre dès l'appui et couperait le glisser.
 addEventListener("contextmenu", e => {{ if (actuel === null) e.preventDefault(); }});
 addEventListener("pointermove", e => {{
