@@ -297,7 +297,6 @@ tr.hl td {{ background: {blue_bg}; }}
   background: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }}
 #ecrans button:hover, #ecrans button:focus-visible {{ background: {blue_bg}; }}
-body.espace {{ cursor: grab; }}
 body.glisse, body.glisse * {{ cursor: grabbing !important; user-select: none; }}
 body.proto {{ overflow: hidden; background: #343a40; }}
 body.proto #ecrans {{ display: none; }}
@@ -337,24 +336,16 @@ addEventListener("wheel", e => {{
   scrollTo(PX + u * z - e.clientX, PY + v * z - e.clientY);
 }}, {{ passive: false }});
 
-// Déplacer la vue : espace + glisser, ou clic molette + glisser.
-let espace = false, glisse = null;
-addEventListener("keydown", e => {{
-  if (e.code !== "Space") return;
-  e.preventDefault();  // sinon la barre d'espace fait défiler la page
-  espace = true;
-  document.body.classList.add("espace");
-}});
-addEventListener("keyup", e => {{
-  if (e.code === "Space") {{ espace = false; document.body.classList.remove("espace"); }}
-}});
-addEventListener("mousedown", e => {{ if (e.button === 1) e.preventDefault(); }});  // pas d'autodéfilement
+// Déplacer la vue : clic droit (ou molette) + glisser.
+let glisse = null;
 addEventListener("pointerdown", e => {{
-  if (actuel !== null || !(e.button === 1 || (e.button === 0 && espace))) return;
-  e.preventDefault();
+  if (actuel !== null || !(e.button === 1 || e.button === 2)) return;
   glisse = [e.clientX, e.clientY];
   document.body.classList.add("glisse");
 }});
+addEventListener("mousedown", e => {{ if (glisse) e.preventDefault(); }});  // pas d'autodéfilement (molette)
+// Pas de menu contextuel en vue d'ensemble : sous macOS et Linux, il s'ouvre dès l'appui et couperait le glisser.
+addEventListener("contextmenu", e => {{ if (actuel === null) e.preventDefault(); }});
 addEventListener("pointermove", e => {{
   if (!glisse) return;
   scrollBy(glisse[0] - e.clientX, glisse[1] - e.clientY);
@@ -411,7 +402,7 @@ function quitte() {{
 }}
 page.addEventListener("click", e => {{
   const l = e.target.closest(".lien");
-  if (l && !espace) {{ e.preventDefault(); montre(l.dataset.cible); }}
+  if (l) {{ e.preventDefault(); montre(l.dataset.cible); }}
 }});
 bouton.addEventListener("click", () => {{
   if (actuel !== null) return quitte();

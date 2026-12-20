@@ -126,7 +126,7 @@ d'ensemble, les liens se surlignent au survol.
 Navigation dans la vue d'ensemble, comme dans un outil de design :
 
 - `Ctrl` + molette (ou pincement du pavé tactile) zoome, centré sur le curseur ;
-- `Espace` + glisser, ou clic molette + glisser, déplace la vue ;
+- clic droit + glisser (ou clic molette + glisser) déplace la vue ;
 - **Tout voir** ajuste le zoom pour montrer tous les écrans ;
 - le panneau **Écrans**, à gauche, liste les cadres : un clic ajuste la vue sur l'écran (en mode
   prototype, il l'affiche).
