@@ -401,9 +401,14 @@ function quitte() {{
   actuel = null;
   sessionStorage.removeItem(cle + ":proto");
 }}
+// En vue d'ensemble, un lien ajuste la vue sur sa cible sans passer en mode prototype.
 page.addEventListener("click", e => {{
   const l = e.target.closest(".lien");
-  if (l) {{ e.preventDefault(); montre(l.dataset.cible); }}
+  if (!l) return;
+  e.preventDefault();
+  if (actuel !== null) return montre(l.dataset.cible);
+  const f = cadres.find(c => c.dataset.titre === l.dataset.cible);
+  if (f) vise(f);
 }});
 bouton.addEventListener("click", () => {{
   if (actuel !== null) return quitte();
