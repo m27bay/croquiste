@@ -11,7 +11,7 @@ from .primitives import COULEURS, Dessin
 DOSSIER = Path("croquiste", "maquettes")  # seul emplacement où render écrit
 
 # Seules ces méthodes sont appelables par le modèle ; jamais de code Python reçu.
-AUTORISEES = ("frame", "box", "txt", "hline", "fleche", "button", "badge", "table", "overlay", "image")
+AUTORISEES = ("frame", "box", "txt", "hline", "fleche", "button", "badge", "table", "overlay", "image", "lien")
 
 
 def _signature(fn):
@@ -79,6 +79,10 @@ Fonctions (coordonnées absolues en pixels ; y = 0 en haut des cadres) :
 Couleurs : {", ".join(COULEURS)} (par leur nom), ou un code #rrggbb, ou white / transparent.
 Convention : un cadre par écran, côte à côte à x = 0, 1400, 2800… ; contenu d'un cadre entre
 x et x + 1280, y entre 0 et 800.
+
+Liens entre écrans : lien(x, y, w, h, cible) par-dessus un bouton de l'écran A, cible = titre
+(name) du cadre B, qui doit être unique. Le bouton Prototype de la page montre un écran à la
+fois : un clic sur un lien affiche l'écran cible, Échap revient à la vue d'ensemble.
 
 Modifier une page existante : lire le bloc <script type="application/json" id="croquis"> du
 fichier, qui contient la liste calls qui l'a produite, la modifier, relancer render avec le même nom.

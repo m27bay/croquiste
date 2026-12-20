@@ -32,6 +32,7 @@ Aucun état global, aucun `print`. Coordonnées absolues en pixels sur une seule
 | `badge(x, y, label, color, bg)` | Pastille colorée | `span`, largeur auto |
 | `table(x, y, w, cols, rows, hl=None, mono=(), colors=None)` | Tableau : `cols = [[titre, largeur], …]`, `rows = [[cellule, …], …]`, `hl` = index de ligne surlignée | `<table>` |
 | `overlay(x)` | Voile sombre sur le cadre d'abscisse `x` (fond de fenêtre modale) | `div` semi-transparent |
+| `lien(x, y, w, h, cible)` | Zone cliquable qui ouvre le cadre titré `cible` (mode prototype de la page : un écran à la fois) | `a` transparent, surligné au survol |
 | `save(path)` | Écrit la page | — |
 
 La largeur des boutons, pastilles et cellules vient du navigateur (CSS), pas d'une estimation.
@@ -91,7 +92,7 @@ local. Coût : authentification à gérer, fichier renvoyé dans la réponse au 
   - Erreur : exception (erreur d'outil MCP) qui donne le numéro de l'appel fautif et la
     signature attendue.
 - **Liste blanche** : `frame`, `box`, `txt`, `hline`, `fleche`, `button`, `badge`, `table`,
-  `overlay`. Tout autre `fn` est refusé. `save` n'est pas appelable : le serveur l'appelle
+  `overlay`, `image`, `lien`. Tout autre `fn` est refusé. `save` n'est pas appelable : le serveur l'appelle
   lui-même. Jamais d'exécution de code Python reçu du modèle.
 - **Sortie déterministe** : mêmes appels, même fichier (aucun aléatoire).
 - **Remise à zéro et parallélisme** : un nouveau `Dessin()` à chaque `render`. Pas d'état

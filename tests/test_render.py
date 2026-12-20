@@ -75,6 +75,16 @@ class TestRender(Base):
             render([{"fn": "box", "args": [0, 0, 10, 10], "kwargs": {"fill": "x;y"}}], "a")
         self.assertFalse((self.dossier / "croquiste").exists())
 
+    def test_liens_entre_ecrans(self):
+        calls = ECRAN + [{"fn": "lien", "args": [500, 400, 120, 36, "Accueil"]},
+                         {"fn": "frame", "args": [1400, "Accueil"]}]
+        render(calls, "parcours")
+        self.assertIn('data-cible="Accueil"', self.lire("parcours"))
+        with self.assertRaisesRegex(ValueError, "« Accueil » : aucun cadre"):
+            render(calls[:-1], "casse")
+        self.assertEqual([p.name for p in (self.dossier / "croquiste" / "maquettes").iterdir()],
+                         ["parcours.html"])
+
     def test_nom_invalide_refuse(self):
         for nom in ("../x", "a/b", "a\\b", "", ".html", "x y", None):
             with self.assertRaisesRegex(ValueError, "refusé"):

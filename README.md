@@ -113,6 +113,11 @@ d'origine dans un second cadre (primitive `image`). La capture est rangée dans
 | `table(x, y, w, cols, rows, hl=None, mono=(), colors=None)` | Tableau |
 | `overlay(x)` | Voile sombre sur le cadre `x` (fond de fenêtre modale) |
 | `image(x, y, src, w, h, opacity=1)` | Capture d'écran du projet (png, jpg, webp, gif) intégrée dans la page, proportions gardées |
+| `lien(x, y, w, h, cible)` | Zone cliquable (par-dessus un bouton) qui ouvre le cadre titré `cible` |
+
+Liens entre écrans : le bouton **▶ Prototype** de la page montre un écran à la fois, ajusté à la
+fenêtre. Un clic sur un lien affiche l'écran cible, `Échap` revient à la vue d'ensemble. En vue
+d'ensemble, les liens se surlignent au survol.
 
 Couleurs : `INK`, `MUTED`, `LINE`, `BLUE`, `BLUE_BG`, `NAVY`, `OK`, `WARN`, `WARN_BG`, `ERR`,
 `ERR_BG`, `OFF`, `OFF_BG`, ou un code `#rrggbb`.
