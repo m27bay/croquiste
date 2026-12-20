@@ -45,7 +45,7 @@ Déclarer le serveur dans le projet. Pour Claude Code, fichier `.mcp.json` à la
   "mcpServers": {
     "croquiste": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/m27bay/croquiste.git@v0.6.0", "croquiste"]
+      "args": ["--from", "git+https://github.com/m27bay/croquiste.git@v0.7.0", "croquiste"]
     }
   }
 }
@@ -54,7 +54,7 @@ Déclarer le serveur dans le projet. Pour Claude Code, fichier `.mcp.json` à la
 Les autres clients (Codex CLI, Cursor, VS Code, Gemini CLI) ont un format proche : même
 commande, mêmes arguments, dans leur propre fichier de configuration MCP.
 
-`uvx` télécharge et met en cache la version du tag (`@v0.6.0`) ; pour changer de version,
+`uvx` télécharge et met en cache la version du tag (`@v0.7.0`) ; pour changer de version,
 changez le tag. Les versions sont listées dans les
 [tags](https://github.com/m27bay/croquiste/tags).
 
@@ -100,7 +100,8 @@ relit, la modifie et relance `render`, même dans une autre session.
 
 Liens entre écrans : le bouton **▶ Prototype** de la page montre un écran à la fois, ajusté à la
 fenêtre. Un clic sur un lien affiche l'écran cible, `Échap` revient à la vue d'ensemble. En vue
-d'ensemble, les liens se surlignent au survol.
+d'ensemble, les liens se surlignent au survol et un clic ajuste la vue sur l'écran cible, sans
+passer en mode prototype : l'écran cible est surligné en bleu et clignote deux fois, le reste assombri.
 
 Navigation dans la vue d'ensemble, comme dans un outil de design :
 

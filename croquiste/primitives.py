@@ -287,6 +287,11 @@ tr.hl td {{ background: {blue_bg}; }}
 #traits {{ position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }}
 .lien {{ cursor: pointer; border-radius: 6px; }}
 .lien:hover, .lien:focus-visible {{ background: rgba(25,113,194,.15); outline: 2px solid {blue}; }}
+/* Cible d'un lien en vue d'ensemble : contour bleu, le reste assombri, deux clignotements. */
+#halo {{ position: absolute; z-index: 10; pointer-events: none; opacity: 0;
+  outline: 4px solid {blue}; box-shadow: 0 0 0 100000px rgba(0,0,0,.35); }}
+#halo.on {{ animation: clignote 1.6s ease-in-out; }}
+@keyframes clignote {{ 0%, 15% {{ opacity: 1; }} 35% {{ opacity: 0; }} 50%, 65% {{ opacity: 1; }} 100% {{ opacity: 0; }} }}
 #outils {{ position: fixed; top: 16px; left: 16px; z-index: 1; display: flex; gap: 8px; }}
 .outil {{ padding: 8px 14px; border: 1px solid {line}; border-radius: 6px; background: #fff;
   font: 13px {sans}; cursor: pointer; }}
@@ -401,10 +406,26 @@ function quitte() {{
   actuel = null;
   sessionStorage.removeItem(cle + ":proto");
 }}
+// En vue d'ensemble, un lien ajuste la vue sur sa cible sans passer en mode prototype.
 page.addEventListener("click", e => {{
   const l = e.target.closest(".lien");
-  if (l) {{ e.preventDefault(); montre(l.dataset.cible); }}
+  if (!l) return;
+  e.preventDefault();
+  if (actuel !== null) return montre(l.dataset.cible);
+  const f = cadres.find(c => c.dataset.titre === l.dataset.cible);
+  if (f) {{ vise(f); surligne(f); }}
 }});
+const halo = document.createElement("div");
+halo.id = "halo";
+page.append(halo);
+halo.addEventListener("animationend", () => halo.classList.remove("on"));
+function surligne(f) {{
+  const b = boite(f);
+  Object.assign(halo.style, {{ left: b.x + "px", top: b.y + "px", width: b.w + "px", height: b.h + "px" }});
+  halo.classList.remove("on");
+  void halo.offsetWidth;  // relance l'animation si on reclique pendant qu'elle tourne
+  halo.classList.add("on");
+}}
 bouton.addEventListener("click", () => {{
   if (actuel !== null) return quitte();
   // Premier écran : le plus haut, puis le plus à gauche.
@@ -434,7 +455,7 @@ const enCours = sessionStorage.getItem(cle + ":proto");
 if (enCours !== null) montre(enCours);
 
 setInterval(() => {{
-  if (glisse) return;  // ne pas couper un déplacement en cours
+  if (glisse || halo.classList.contains("on")) return;  // ne pas couper un déplacement ni un clignotement
   sessionStorage.setItem(cle, JSON.stringify([scrollX, scrollY, z]));
   location.reload();
 }}, 2000);
