@@ -145,6 +145,8 @@ class TestProtocole(Base, unittest.IsolatedAsyncioTestCase):
         async with create_connected_server_and_client_session(croquiste.mcp) as client:
             outils = (await client.list_tools()).tools
             self.assertEqual([o.name for o in outils], ["render"])
+            self.assertIn("icone(x, y, nom", outils[0].description)
+            self.assertIn("Icônes : trash, pencil", outils[0].description)
             for texte in (outils[0].description, croquiste.mcp.instructions):
                 self.assertIn("au lieu d'écrire soi-même du HTML", texte)
                 self.assertIn("croquiste/maquettes/<nom>.html", texte)

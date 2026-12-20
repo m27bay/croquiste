@@ -36,6 +36,27 @@ COULEURS = {
 _COULEUR = re.compile(r"#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,20}")
 
 
+# Icônes au trait sur une grille 24 × 24, dessinées pour croquiste (style façon Lucide).
+ICONES = {
+    "trash": '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/>',
+    "pencil": '<path d="M16 3l5 5L8 21H3v-5z"/><path d="M14 5l5 5"/>',
+    "plus": '<path d="M12 5v14M5 12h14"/>',
+    "x": '<path d="M6 6l12 12M18 6L6 18"/>',
+    "check": '<path d="M4 12l5 5L20 6"/>',
+    "search": '<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',
+    "user": '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/>',
+    "settings": '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/>'
+                '<path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+    "menu": '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    "bell": '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+    "chevron-left": '<path d="M15 6l-6 6 6 6"/>',
+    "chevron-right": '<path d="M9 6l6 6-6 6"/>',
+    "chevron-down": '<path d="M6 9l6 6 6-6"/>',
+    "eye": '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    "download": '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+}
+
+
 SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 MONO = "ui-monospace, 'Cascadia Mono', Consolas, monospace"
 
@@ -146,10 +167,21 @@ class Dessin:
             f'<polygon points="{tete}" fill="{c}"/>'
         )
 
-    def button(self, x, y, label, primary=False):
-        """Bouton ; largeur selon le libellé."""
-        self._div(x, y, "", _t(label), "bouton primaire" if primary else "bouton")
+    def button(self, x, y, label, primary=False, color=None):
+        """Bouton ; largeur selon le libellé. `color` = fond d'un bouton principal (texte blanc)."""
+        style = f"background:{_c(color)};border-color:{_c(color)}" if color else ""
+        self._div(x, y, style, _t(label), "bouton primaire" if primary or color else "bouton")
         self._etend(x, y, len(str(label)) * 8 + 34, 36)
+
+    def icone(self, x, y, nom, size=16, color=INK):
+        """Icône `nom` dans un carré de `size` px, couleur `color`."""
+        if not isinstance(nom, str) or nom not in ICONES:
+            raise ValueError(f"icône inconnue : {nom!r} ; disponibles : {', '.join(ICONES)}")
+        s = _n(size, "size")
+        svg = ('<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" '
+               f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{ICONES[nom]}</svg>')
+        self._div(x, y, f"width:{s}px;height:{s}px;color:{_c(color)}", svg, "icone")
+        self._etend(x, y, size, size)
 
     def badge(self, x, y, label, color, bg):
         """Pastille colorée."""
