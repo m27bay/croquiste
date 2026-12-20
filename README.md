@@ -45,7 +45,7 @@ Déclarer le serveur dans le projet. Pour Claude Code, fichier `.mcp.json` à la
   "mcpServers": {
     "croquiste": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/m27bay/croquiste.git@v0.4.0", "croquiste"]
+      "args": ["--from", "git+https://github.com/m27bay/croquiste.git@v0.5.0", "croquiste"]
     }
   }
 }
@@ -54,7 +54,7 @@ Déclarer le serveur dans le projet. Pour Claude Code, fichier `.mcp.json` à la
 Les autres clients (Codex CLI, Cursor, VS Code, Gemini CLI) ont un format proche : même
 commande, mêmes arguments, dans leur propre fichier de configuration MCP.
 
-`uvx` télécharge et met en cache la version du tag (`@v0.4.0`) ; pour changer de version,
+`uvx` télécharge et met en cache la version du tag (`@v0.5.0`) ; pour changer de version,
 changez le tag. Les versions sont listées dans les
 [tags](https://github.com/m27bay/croquiste/tags).
 
@@ -118,6 +118,9 @@ d'origine dans un second cadre (primitive `image`). La capture est rangée dans
 Liens entre écrans : le bouton **▶ Prototype** de la page montre un écran à la fois, ajusté à la
 fenêtre. Un clic sur un lien affiche l'écran cible, `Échap` revient à la vue d'ensemble. En vue
 d'ensemble, les liens se surlignent au survol.
+
+Zoom : `Ctrl` + molette (ou pincement du pavé tactile) zoome et dézoome la vue d'ensemble, centré
+sur le curseur, pour voir tous les écrans d'un coup. Le zoom survit au rechargement automatique.
 
 Couleurs : `INK`, `MUTED`, `LINE`, `BLUE`, `BLUE_BG`, `NAVY`, `OK`, `WARN`, `WARN_BG`, `ERR`,
 `ERR_BG`, `OFF`, `OFF_BG`, ou un code `#rrggbb`.

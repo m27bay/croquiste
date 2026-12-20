@@ -265,8 +265,8 @@ _GABARIT = """<!DOCTYPE html>
 <meta charset="utf-8">
 <title>croquiste</title>
 <style>
-body {{ margin: 0; background: #f1f3f5; font-family: {sans}; color: {ink}; }}
-#page {{ position: relative; width: {w}px; height: {h}px; margin: 120px 60px 60px; }}
+body {{ margin: 0; padding: 120px 60px 60px; background: #f1f3f5; font-family: {sans}; color: {ink}; }}
+#page {{ position: relative; width: {w}px; height: {h}px; }}
 #page > * {{ position: absolute; box-sizing: border-box; }}
 .cadre {{ background: #fff; border: 1px solid {line}; box-shadow: 0 1px 4px rgba(0,0,0,.08); }}
 .entete {{ position: absolute; bottom: 100%; left: 0; padding-bottom: 8px; font-size: 14px;
@@ -302,13 +302,27 @@ body.proto #page {{ position: fixed; left: 0; top: 0; margin: 0; transform-origi
 {source}
 </script>
 <script>
-// Recharge toutes les 2 s pour suivre les modifications de l'agent, en gardant le défilement.
+// Recharge toutes les 2 s pour suivre les modifications de l'agent, en gardant défilement et zoom.
 const cle = "croquiste:" + location.pathname;
+const page = document.getElementById("page");
 const pos = JSON.parse(sessionStorage.getItem(cle) || "null");
+let z = (pos && pos[2]) || 1;
+page.style.zoom = z;
 if (pos) scrollTo(pos[0], pos[1]);
 
+// Zoom de la vue d'ensemble : Ctrl (ou ⌘) + molette, pincement compris, centré sur le curseur.
+addEventListener("wheel", e => {{
+  if (!(e.ctrlKey || e.metaKey) || actuel !== null) return;
+  e.preventDefault();
+  const z2 = Math.min(4, Math.max(0.1, z * Math.exp(-e.deltaY * 0.002)));
+  const r = page.getBoundingClientRect();
+  const u = (e.clientX - r.left) / z, v = (e.clientY - r.top) / z;
+  z = z2;
+  page.style.zoom = z;
+  scrollTo(60 + u * z - e.clientX, 120 + v * z - e.clientY);  // 60, 120 : padding du body
+}}, {{ passive: false }});
+
 // Mode prototype : un seul cadre à l'écran, ajusté à la fenêtre ; un clic sur un lien montre sa cible.
-const page = document.getElementById("page");
 const bouton = document.getElementById("proto");
 const cadres = [...document.querySelectorAll(".cadre")];
 let actuel = null;
@@ -319,6 +333,7 @@ function montre(titre) {{
   const s = Math.min((innerWidth - 40) / w, (innerHeight - 40) / h);
   const ox = (innerWidth - w * s) / 2, oy = (innerHeight - h * s) / 2;
   document.body.classList.add("proto");
+  page.style.zoom = 1;
   page.style.transform = `translate(${{ox}}px,${{oy}}px) scale(${{s}}) translate(${{-x}}px,0)`;
   page.style.clipPath = `inset(0 ${{page.offsetWidth - x - w}}px ${{page.offsetHeight - h}}px ${{x}}px)`;
   bouton.textContent = "Vue d'ensemble";
@@ -328,6 +343,7 @@ function montre(titre) {{
 function quitte() {{
   document.body.classList.remove("proto");
   page.style.transform = page.style.clipPath = "";
+  page.style.zoom = z;
   bouton.textContent = "▶ Prototype";
   actuel = null;
   sessionStorage.removeItem(cle + ":proto");
@@ -347,7 +363,7 @@ const enCours = sessionStorage.getItem(cle + ":proto");
 if (enCours !== null) montre(enCours);
 
 setInterval(() => {{
-  sessionStorage.setItem(cle, JSON.stringify([scrollX, scrollY]));
+  sessionStorage.setItem(cle, JSON.stringify([scrollX, scrollY, z]));
   location.reload();
 }}, 2000);
 </script>
