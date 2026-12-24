@@ -82,6 +82,14 @@ laissez l'onglet ouvert. Pour modifier :
 La page garde la liste d'appels qui l'a produite (bloc `<script id="croquis">`) : l'agent la
 relit, la modifie et relance `render`, même dans une autre session.
 
+### Démo
+
+Le dossier [`exemple/`](exemple/) contient une petite application web fictive (connexion, liste,
+détail et création de tâches), en HTML et CSS. Clonez le dépôt, ouvrez-le dans votre agent, puis
+demandez :
+
+> Fais la maquette de toute l'appli du dossier `exemple/`, avec les liens entre écrans.
+
 ## Primitives
 
 | Fonction | Rôle |
