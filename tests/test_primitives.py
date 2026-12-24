@@ -80,6 +80,10 @@ class TestPrimitives(unittest.TestCase):
                 appel()
         self.assertEqual(self.d.els, [])
 
+    def test_largeur_de_colonne_comprend_les_marges(self):
+        self.d.table(0, 0, 300, [["A", 100], ["B", 200]], [["1", "2"]])
+        self.assertRegex(self.d.page([]), r"th, td \{[^}]*box-sizing: border-box")
+
     def test_table_incoherente_refusee(self):
         with self.assertRaisesRegex(ValueError, "ligne 0"):
             self.d.table(0, 0, 100, [["A", 50], ["B", 50]], [["seul"]])
