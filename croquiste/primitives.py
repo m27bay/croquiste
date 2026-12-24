@@ -281,7 +281,7 @@ body {{ margin: 0; padding: 120px 60px 60px 280px; background: #f1f3f5; font-fam
 .badge {{ padding: 2px 8px; border-radius: 10px; font-size: 12px; white-space: nowrap; }}
 table {{ border-collapse: collapse; table-layout: fixed; font-size: 13px; background: #fff; }}
 th {{ text-align: left; background: #f8f9fa; color: {muted}; font-weight: 600; }}
-th, td {{ padding: 8px 10px; border-bottom: 1px solid {line}; overflow: hidden;
+th, td {{ box-sizing: border-box; padding: 8px 10px; border-bottom: 1px solid {line}; overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; }}
 tr.hl td {{ background: {blue_bg}; }}
 #traits {{ position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }}
