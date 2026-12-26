@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Tâches · Nouvelle tâche</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header>
+  <span class="logo">Tâches</span>
+  <nav><a href="taches.html">Mes tâches</a><a href="#">Équipe</a></nav>
+  <a href="index.html">Déconnexion</a>
+</header>
+<main>
+  <h1>Nouvelle tâche</h1>
+  <form class="carte" action="taches.html">
+    <label for="titre">Titre</label>
+    <input id="titre">
+    <label for="echeance">Échéance</label>
+    <input id="echeance" type="date">
+    <label for="assigne">Assignée à</label>
+    <select id="assigne"><option>Moi</option><option>Camille</option><option>Sam</option></select>
+    <label for="desc">Description</label>
+    <textarea id="desc" rows="4"></textarea>
+    <p>
+      <button class="bouton">Créer</button>
+      <a class="bouton second" href="taches.html">Annuler</a>
+    </p>
+  </form>
+</main>
+</body>
+</html>
